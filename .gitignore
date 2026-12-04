@@ -1,0 +1,17 @@
+# Project place file
+/MyRobloxGame.rbxlx
+
+# Roblox Studio lock files
+/*.rbxlx.lock
+/*.rbxl.lock
+
+sourcemap.json
+
+# Any built place/model files (Rojo builds these from src/)
+/*.rbxl
+/*.rbxlx
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
