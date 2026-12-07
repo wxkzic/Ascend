@@ -1,6 +1,6 @@
 // src/shared/UI/SystemWindow/Text.ts
 // Labels with glow stroke, the title box with RGB fringe, `.bx` box backings and System buttons.
-import { TextService } from "@rbxts/services";
+import { GuiService, TextService, UserInputService } from "@rbxts/services";
 import { Assets, UIImage } from "../Assets";
 import { fixedImage, frame, make, sliceImage } from "../Builder";
 import { playSound } from "../Sounds";
@@ -153,6 +153,18 @@ const BUTTON_MIN = new Vector2(110, 45);
 export interface SystemButton {
 	readonly button: TextButton;
 	setSelected(on: boolean): void;
+	/** Match the hover state to the cursor (MouseEnter doesn't fire if the button appears under it). Returns hovered. */
+	syncHover(): boolean;
+}
+
+/** Is the cursor inside this object's on-screen box? */
+function cursorOver(g: GuiObject): boolean {
+	let p = UserInputService.GetMouseLocation();
+	const gui = g.FindFirstAncestorWhichIsA("ScreenGui");
+	if (gui && !gui.IgnoreGuiInset) p = p.sub(GuiService.GetGuiInset()[0]);
+	const a = g.AbsolutePosition;
+	const s = g.AbsoluteSize;
+	return p.X >= a.X && p.X <= a.X + s.X && p.Y >= a.Y && p.Y <= a.Y + s.Y;
 }
 
 export interface ButtonSpec {
@@ -213,6 +225,14 @@ export function systemButton(spec: ButtonSpec, onClick: () => void): SystemButto
 		setSelected(on: boolean) {
 			selected = on;
 			paint();
+		},
+		syncHover() {
+			const over = cursorOver(button);
+			if (over !== hovered) {
+				hovered = over;
+				paint();
+			}
+			return hovered;
 		},
 	};
 }

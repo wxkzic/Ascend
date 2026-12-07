@@ -42,6 +42,8 @@ If a PNG's colours or opacity don't match the mockup, report it instead of corre
 
 ## Working rules
 - Build only the feature named in the prompt. When it's done, list what changed and stop.
+- All player-visible text goes in src/shared/UI/Strings.ts, never inline in UI code.
+- No exact Solo Leveling names or lines. Genre words (Player, System, Hunter, ranks, Gate, Dungeon) are fine.
 - Quality comes before saving effort. If something can't match the mockup, say so and propose the closest option instead of quietly simplifying it.
 - Don't take screenshots of finished UI. The user checks it in-game. Use Output and print logs to verify.
 - Act as a partner: push back on ideas that are a bad fit.

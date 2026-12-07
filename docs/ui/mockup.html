@@ -447,7 +447,7 @@ form :focus-visible{outline:2px solid var(--cy);outline-offset:1px}
 <div class="card">
 <h2>Character windows</h2>
 <div class="fire">
-<button class="btn wide" data-f="status">Status<small>own window · level, HP/MP, ability points</small></button>
+<button class="btn wide" data-f="status">Status<small>own window · level, HP/MP, stat points</small></button>
 <button class="btn wide" data-f="tree">Skill Tree<small>own window · spend tree points, unlock skills and passives</small></button>
 <button class="btn" data-f="tp">+5 tree points<small>test</small></button>
 <button class="btn" data-f="equip">Equipment<small>character + 8 slots</small></button>
@@ -599,7 +599,7 @@ SystemUI.notify({
 	kind = "prompt",
 	title = "NOTIFICATION",
 	lines = {
-		"You have qualified to become a Player.",
+		"You have been registered as a Player.",
 		'The offer expires in &lt;font color="#FF3D5E"&gt;[timer]&lt;/font&gt;.',
 		"Will you accept?",
 	},
@@ -911,10 +911,10 @@ const IC={
 
 /* presets (sample copy) */
 const P={
- prompt:()=>({kind:'prompt',title:'Notification',icon:true,lines:['You have qualified to become a Player.','The offer expires in <font color="#FF3D5E">[timer]</font>.','Will you accept?'],actions:[{id:'yes',label:'Yes',primary:true},{id:'no',label:'No',cancel:true}],timeout:10}),
+ prompt:()=>({kind:'prompt',title:'Notification',icon:true,lines:['You have been registered as a Player.','The offer expires in <font color="#FF3D5E">[timer]</font>.','Will you accept?'],actions:[{id:'yes',label:'Yes',primary:true},{id:'no',label:'No',cancel:true}],timeout:10}),
  classChange:()=>({kind:'class',title:'Notification',icon:true,lines:['Your class has changed'],from:'Wanderer',to:'Gatebreaker',actions:[{id:'ok',check:true,primary:true,cancel:true}]}),
- quest:()=>({kind:'quest',title:'Quest info',icon:true,sub:'[Daily Quest: <b><i>Gate Patrol</i></b> has arrived.]',goals:[['Defeat gate monsters',30,30],['Clear an E-rank gate',1,1],['Collect mana crystals',6,10]],warn:'WARNING: Unfinished daily quests carry a <font color="#FF3D5E">penalty</font> at reset.',actions:[{id:'ok',check:true,primary:true,cancel:true}]}),
- rewards:()=>({kind:'rewards',title:'Quest rewards',icon:false,lines:['You received rewards.'],items:['Full Recovery','Ability Points +5','Skill: <b><i>Swift Step</i></b>'],ask:'Accept these rewards?',actions:[{id:'yes',label:'Yes',primary:true},{id:'no',label:'No',cancel:true}]}),
+ quest:()=>({kind:'quest',title:'Quest info',icon:true,sub:'[Daily Quest issued: <b><i>Gate Patrol</i></b>]',goals:[['Defeat gate monsters',30,30],['Clear an E-rank gate',1,1],['Collect mana crystals',6,10]],warn:'WARNING: Finish your daily quests before reset, or face a <font color="#FF3D5E">penalty</font>.',actions:[{id:'ok',check:true,primary:true,cancel:true}]}),
+ rewards:()=>({kind:'rewards',title:'Quest rewards',icon:false,lines:['You received rewards.'],items:['HP/MP Restored','Stat Points +5','Skill: <b><i>Swift Step</i></b>'],ask:'Accept these rewards?',actions:[{id:'yes',label:'Yes',primary:true},{id:'no',label:'No',cancel:true}]}),
  item:()=>({kind:'item',label:'Item',name:"Gatewarden's Key",diff:'B-rank',cat:'Key',desc:'Opens the sealed door on the lowest floor. Drops only from the floor guardian.',actions:[{id:'ok',check:true,primary:true,cancel:true}]})
 };
 
@@ -995,7 +995,7 @@ function resolve(n,choice){
  snd(choice==='timeout'?'warn':(choice==='no'?'no':'ok'));
  if(choice==='timeout'&&n.actions)penalty();
  if(n.kind==='item'&&choice==='ok')addItem('key',1);
- if(n.kind==='rewards'&&choice==='yes'){PL.ap+=5;PL.hp=PL.mp=1;log('status','Full Recovery, +5 ability points','g');setTimeout(()=>learnSkill('swift'),300);if(S.menu&&M.tab==='status')renderMenu()}
+ if(n.kind==='rewards'&&choice==='yes'){PL.ap+=5;PL.hp=PL.mp=1;log('status','HP/MP Restored, +5 stat points','g');setTimeout(()=>learnSkill('swift'),300);if(S.menu&&M.tab==='status')renderMenu()}
  if(n.kind==='quest'&&choice==='ok')setTimeout(()=>gainExp(Math.round(expMax(PL.lv)*.45)),400);
  setTimeout(()=>snd('close'),70);const w=n.el;w.style.pointerEvents='none';
  n.holo.close().then(()=>{n.ro.disconnect();w.remove();S.act=null;
@@ -1183,15 +1183,15 @@ function statusHTML(){const t=totals(),ps=pendSum(),left=PL.ap-ps,d0=derived(fal
  return `<div class="stm"><div class="st-top"><div class="lvl"><b class="lvn">${PL.lv}</b><span>LEVEL</span></div><dl class="jt"><dt>JOB:</dt><dd>${esc(PL.job)}</dd><dt>TITLE:</dt><dd>${esc(PL.title)}</dd></dl>
  <div class="exp"><div class="xl"><span>EXP</span><span>${fmt(PL.exp)} / ${fmt(expMax(PL.lv))}</span></div><div class="pill xp" role="meter" aria-label="Experience" aria-valuemin="0" aria-valuemax="${expMax(PL.lv)}" aria-valuenow="${PL.exp}"><i style="width:${Math.min(100,PL.exp/expMax(PL.lv)*100).toFixed(1)}%"></i></div></div></div>
  ${vitalsHTML()}
- <section class="sts bx"><div class="sgrid" role="group" aria-label="Stats">${rows}</div><div class="apbox"><b>${left}</b><small>Available Ability Points</small></div></section>
+ <section class="sts bx"><div class="sgrid" role="group" aria-label="Stats">${rows}</div><div class="apbox"><b>${left}</b><small>Available Stat Points</small></div></section>
  <div class="stbar"><button class="sb bx rall" data-st="resetall" ${allocated()?'':'disabled'}>Reset all stats</button><div class="stbtn"><button class="sb bx" data-st="reset" ${ps?'':'disabled'}>Reset</button><button class="sb bx pri" data-st="ok" ${ps?'':'disabled'}>Confirm</button></div><span class="stnote">${ps?`${ps} point${ps>1?'s':''} pending`:left?`${left} point${left>1?'s':''} to spend`:'No points to spend'}</span></div></div>
  <div class="side"><section class="pn bx"><h3 class="h3">DETAILS</h3><dl class="bon1">${dv('Max HP','HP')}${dv('Max MP','MP')}${dv('Attack','ATK')}${dv('Defence','DEF')}${dv('Critical rate','CRIT','%')}${dv('Attack speed','ASPD','%')}${dv('MP regen','MREG','/s')}<dt>Damage taken</dt><dd>−${d0.PDR}% / −${d0.MDR}%</dd></dl></section>
  <section class="dcard bx"><div class="dtop"><div class="dic bx">${ico(SIC[k])}</div><div><div class="dnm">${SDESC[k][0]}</div><div class="dmeta"><span>Base ${BASE[k]}</span><span>Gear +${t[k]||0}</span>${PL.pend[k]?`<span>Pending +${PL.pend[k]}</span>`:''}</div></div></div><p class="ddesc">${SDESC[k][1]}</p>
  </section></div>`}
-function stAct(a){if(a==='ok'){const ps=pendSum();if(!ps)return;SORD.forEach(k=>{BASE[k]+=PL.pend[k];PL.pend[k]=0});PL.ap-=ps;snd('ok');log('status',`${ps} ability point${ps>1?'s':''} spent`,'g')}
+function stAct(a){if(a==='ok'){const ps=pendSum();if(!ps)return;SORD.forEach(k=>{BASE[k]+=PL.pend[k];PL.pend[k]=0});PL.ap-=ps;snd('ok');log('status',`${ps} stat point${ps>1?'s':''} spent`,'g')}
  else if(a==='reset'){SORD.forEach(k=>PL.pend[k]=0);snd('no')}
  else if(a==='resetall'){const n=allocated();if(!n)return;
-  notify({kind:'prompt',title:'Notification',icon:true,lines:['Reset all stats?',`<font color="#FF3D5E">${n} ability points</font> will return to the pool.`,'This cannot be undone.'],actions:[{id:'yes',label:'Reset',primary:true},{id:'no',label:'Cancel',cancel:true}],
+  notify({kind:'prompt',title:'Notification',icon:true,lines:['Reset all stats?',`<font color="#FF3D5E">${n} stat points</font> will return to the pool.`,'This cannot be undone.'],actions:[{id:'yes',label:'Reset',primary:true},{id:'no',label:'Cancel',cancel:true}],
    then:c=>{if(c!=='yes')return;SORD.forEach(k=>{BASE[k]=START[k];PL.pend[k]=0});PL.ap+=n;log('status',`stats reset, ${n} points refunded`,'m');if(S.menu&&M.tab==='status')renderMenu()}});return}
  else if(a[0]==='+'){const k=a.slice(1);if(PL.ap-pendSum()>0){PL.pend[k]++;PL.sel=k;snd('tick')}}
  else if(a[0]==='-'){const k=a.slice(1);if(PL.pend[k]>0){PL.pend[k]--;PL.sel=k;snd('tick')}}

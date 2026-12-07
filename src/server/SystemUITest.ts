@@ -1,68 +1,76 @@
 // src/server/SystemUITest.ts
 // Studio-only chat command to fire every notification kind through the real remotes.
-//   /sysui prompt | info | class | quest | rewards | levelup | level3 | chain | all
+//   /sysui prompt | info | class | quest | rewards | rewards7 | levelup | level3 | chain | all
 //   /sysui fx full | reduced | off
 //   /sysui debug [on | off]   layout overlay: target bar lines + layer outlines
 import { Players, RunService, TextChatService } from "@rbxts/services";
 import { getSystemRemotes } from "shared/Remotes";
+import { Strings } from "shared/UI/Strings";
 import type { NotifyData } from "shared/UI/SystemWindow/Types";
 import { levelUpPlayer, notifyPlayer } from "./SystemNotifications";
+
+const T = Strings.Test;
+const C = Strings.Common;
+const confirm = [{ id: "ok", check: true, primary: true, cancel: true }];
+const yesNo = [
+	{ id: "yes", label: C.yes, primary: true },
+	{ id: "no", label: C.no, cancel: true },
+];
 
 const PRESETS: Record<string, NotifyData> = {
 	prompt: {
 		kind: "prompt",
-		title: "Notification",
+		title: C.notificationTitle,
 		icon: true,
-		lines: [
-			"You have qualified to become a Player.",
-			'The offer expires in <font color="#FF3D5E">[timer]</font>.',
-			"Will you accept?",
-		],
-		actions: [
-			{ id: "yes", label: "Yes", primary: true },
-			{ id: "no", label: "No", cancel: true },
-		],
+		lines: [...T.prompt.lines],
+		actions: yesNo,
 		timeout: 10,
 	},
 	info: {
 		kind: "info",
-		title: "Notification",
+		title: C.notificationTitle,
 		icon: true,
-		lines: ["You have entered a <b>safe zone</b>."],
+		lines: [...T.info.lines],
 	},
 	class: {
 		kind: "class",
-		title: "Notification",
+		title: C.notificationTitle,
 		icon: true,
-		lines: ["Your class has changed"],
-		from: "Wanderer",
-		to: "Gatebreaker",
-		actions: [{ id: "ok", check: true, primary: true, cancel: true }],
+		lines: [...T.classChange.lines],
+		from: T.classChange.from,
+		to: T.classChange.to,
+		actions: confirm,
 	},
 	quest: {
 		kind: "quest",
-		title: "Quest info",
+		title: T.quest.title,
 		icon: true,
-		sub: "[Daily Quest: <b><i>Gate Patrol</i></b> has arrived.]",
+		sub: T.quest.sub,
 		goals: [
-			{ name: "Defeat gate monsters", have: 30, need: 30 },
-			{ name: "Clear an E-rank gate", have: 1, need: 1 },
-			{ name: "Collect mana crystals", have: 6, need: 10 },
+			{ name: T.quest.goals[0], have: 30, need: 30 },
+			{ name: T.quest.goals[1], have: 1, need: 1 },
+			{ name: T.quest.goals[2], have: 6, need: 10 },
 		],
-		warn: 'WARNING: Unfinished daily quests carry a <font color="#FF3D5E">penalty</font> at reset.',
-		actions: [{ id: "ok", check: true, primary: true, cancel: true }],
+		warn: T.quest.warn,
+		actions: confirm,
 	},
 	rewards: {
 		kind: "rewards",
-		title: "Quest rewards",
+		title: T.rewards.title,
 		icon: false,
-		lines: ["You received rewards."],
-		items: ["Full Recovery", "Ability Points +5", "Skill: <b><i>Swift Step</i></b>"],
-		ask: "Accept these rewards?",
-		actions: [
-			{ id: "yes", label: "Yes", primary: true },
-			{ id: "no", label: "No", cancel: true },
-		],
+		lines: [...T.rewards.lines],
+		items: [...T.rewards.items],
+		ask: T.rewards.ask,
+		actions: yesNo,
+	},
+	rewards7: {
+		kind: "rewards",
+		title: T.rewards.title,
+		icon: false,
+		lines: [...T.rewards.lines],
+		items: [...T.rewards.items, ...T.rewards.extraItems],
+		ask: T.rewards.ask,
+		actions: yesNo,
 	},
 };
 
@@ -88,7 +96,7 @@ function run(player: Player, args: string[]) {
 		getSystemRemotes().debug?.FireClient(player, "fx", args[1] ?? "full");
 	} else {
 		print(
-			"[SystemUI/test] /sysui prompt|info|class|quest|rewards|levelup|level3|chain|all  ·  /sysui fx full|reduced|off  ·  /sysui debug [on|off]",
+			"[SystemUI/test] /sysui prompt|info|class|quest|rewards|rewards7|levelup|level3|chain|all  ·  /sysui fx full|reduced|off  ·  /sysui debug [on|off]",
 		);
 	}
 }

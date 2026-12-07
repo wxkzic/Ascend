@@ -2,8 +2,11 @@
 // Body content per notification kind. Layout numbers: docs/ui/notification.md "Layout per kind".
 import { Assets } from "../Assets";
 import { esc, fixedImage, frame, make } from "../Builder";
+import { Strings } from "../Strings";
 import { Colors, Ease, Hex, Strokes, TextRole, TextRoles, Time, tween } from "../Theme";
+import { UILog } from "../Log";
 import { RichLine } from "./RichLine";
+import { Screen } from "./Screen";
 import { boxBacking, label } from "./Text";
 import type { ClassNotify, QuestNotify, RewardsNotify } from "./Types";
 import type { NotificationState } from "./Types";
@@ -91,7 +94,7 @@ function buildClass(b: BodyBuilder, n: ClassNotify) {
 function buildQuest(b: BodyBuilder, n: QuestNotify) {
 	b.line(TextRoles.Small, n.sub);
 	b.gap(10);
-	b.line(TextRoles.GoalHeading, "<u>GOAL</u>");
+	b.line(TextRoles.GoalHeading, Strings.Quest.goalHeading);
 	b.gap(4);
 	for (const g of n.goals) {
 		const row = b.box(289, { Size: UDim2.fromOffset(289, 31), AutomaticSize: Enum.AutomaticSize.None });
@@ -134,46 +137,102 @@ function buildQuest(b: BodyBuilder, n: QuestNotify) {
 	}
 }
 
+// Rewards list (mockup .grp / .row, 18 px em): group 375 wide, padding 12 / 26, rows 8 apart with 8 inside the
+// padding, row padding 2 / 17. Rows are one Body line (pitch 35) tall. Height fits the rows up to REWARD_MAX_ROWS,
+// then the list scrolls. No AutomaticSize and no UIListLayout next to a `.bx` backing: the layout would
+// treat the backing as a row and the backing's size feeds back into the auto height.
+const REWARD_W = 375;
+const REWARD_PAD_X = 26;
+const REWARD_PAD_Y = 12 + 8;
+const REWARD_ROW_H = 35 + 2 * 2;
+const REWARD_GAP = 8;
+const REWARD_MAX_ROWS = 5;
+
+const rewardListH = (rows: number) =>
+	REWARD_PAD_Y * 2 + rows * REWARD_ROW_H + math.max(rows - 1, 0) * REWARD_GAP;
+
 function buildRewards(b: BodyBuilder, n: RewardsNotify) {
 	for (const l of n.lines) b.line(TextRoles.Body, l);
 	b.gap(17);
-	const group = b.box(375);
+	const count = n.items.size();
+	const scrolls = count > REWARD_MAX_ROWS;
+	const group = b.box(REWARD_W, {
+		Name: "Rewards",
+		Size: UDim2.fromOffset(REWARD_W, rewardListH(math.min(count, REWARD_MAX_ROWS))),
+		AutomaticSize: Enum.AutomaticSize.None,
+	});
 	boxBacking(group);
-	make("UIPadding", {
-		PaddingTop: new UDim(0, 12),
-		PaddingBottom: new UDim(0, 12),
-		PaddingLeft: new UDim(0, 26),
-		PaddingRight: new UDim(0, 26),
+	// Full group size so row backings (pad 24) aren't clipped at the sides; the padding insets the rows.
+	const list = make("ScrollingFrame", {
+		Name: "List",
+		BackgroundTransparency: 1,
+		BorderSizePixel: 0,
+		Size: UDim2.fromScale(1, 1),
+		CanvasSize: UDim2.fromOffset(0, rewardListH(count)),
+		ScrollingDirection: Enum.ScrollingDirection.Y,
+		ScrollingEnabled: scrolls,
+		ScrollBarThickness: scrolls ? 4 : 0,
+		ScrollBarImageColor3: Colors.GlowCyan,
+		ScrollBarImageTransparency: 0.6,
+		ZIndex: 1,
 		Parent: group,
 	});
-	make("UIListLayout", { Padding: new UDim(0, 8), SortOrder: Enum.SortOrder.LayoutOrder, Parent: group });
+	make("UIPadding", {
+		PaddingTop: new UDim(0, REWARD_PAD_Y),
+		PaddingBottom: new UDim(0, REWARD_PAD_Y),
+		PaddingLeft: new UDim(0, REWARD_PAD_X),
+		PaddingRight: new UDim(0, REWARD_PAD_X),
+		Parent: list,
+	});
+	make("UIListLayout", { Padding: new UDim(0, REWARD_GAP), SortOrder: Enum.SortOrder.LayoutOrder, Parent: list });
+	const rows: Frame[] = [];
 	n.items.forEach((item, i) => {
 		const row = frame({
-			Size: UDim2.fromScale(1, 0),
-			AutomaticSize: Enum.AutomaticSize.Y,
+			Name: `Row${i + 1}`,
+			Size: new UDim2(1, 0, 0, REWARD_ROW_H),
 			LayoutOrder: i,
 			ZIndex: 1,
-			Parent: group,
+			Parent: list,
 		});
 		boxBacking(row);
-		make("UIPadding", {
-			PaddingLeft: new UDim(0, 17),
-			PaddingRight: new UDim(0, 17),
-			PaddingTop: new UDim(0, 2),
-			PaddingBottom: new UDim(0, 2),
-			Parent: row,
+		b.line(TextRoles.Body, `${i + 1}. ${item}`, row, {
+			Position: UDim2.fromOffset(17, 2),
+			Size: new UDim2(1, -34, 1, -4),
+			AutomaticSize: Enum.AutomaticSize.None,
+			TextXAlignment: Enum.TextXAlignment.Left,
+			TextWrapped: false,
+			TextTruncate: Enum.TextTruncate.AtEnd,
+			ZIndex: 2,
 		});
-		b.line(TextRoles.Body, `${i + 1}. ${item}`, row, { TextXAlignment: Enum.TextXAlignment.Left, ZIndex: 2 });
+		rows.push(row);
 	});
 	b.gap(17);
 	b.line(TextRoles.Body, n.ask);
+	if (UILog.isDebug()) task.delay(0.8, () => logRewards(group, list, rows));
+}
+
+/** Debug: live boxes of the rewards list in design px, centre offset against the body. */
+function logRewards(group: Frame, list: ScrollingFrame, rows: Frame[]) {
+	const body = group.Parent;
+	if (!body || !body.IsA("GuiObject")) return;
+	const k = Screen.scale();
+	const f1 = (v: number) => string.format("%.1f", v / k);
+	const centre = (g: GuiObject) => g.AbsolutePosition.X + g.AbsoluteSize.X / 2;
+	UILog.debug(
+		`rewards: group ${f1(group.AbsoluteSize.X)}x${f1(group.AbsoluteSize.Y)} centre offset ${f1(centre(group) - centre(body))} px · ${rows.size()} rows · canvas ${f1(list.AbsoluteCanvasSize.Y)} · scrolls ${list.ScrollingEnabled}`,
+	);
+	for (const r of rows) {
+		UILog.debug(
+			`  ${r.Name}: y ${f1(r.AbsolutePosition.Y - group.AbsolutePosition.Y)} ${f1(r.AbsoluteSize.X)}x${f1(r.AbsoluteSize.Y)} centre offset ${f1(centre(r) - centre(body))} px`,
+		);
+	}
 }
 
 /** Level-up lines: up to 4; from the 5th, line 4 ends with ×(count − 3). */
 export function levelUpLines(count: number): string[] {
 	const out: string[] = [];
 	const k = math.min(count, 4);
-	for (let i = 0; i < k; i++) out.push("<b><i>Leveled up!</i></b>");
+	for (let i = 0; i < k; i++) out.push(Strings.LevelUp.line);
 	if (count > 4) out[3] += ` <font color="${Hex.Gain}">×${count - 3}</font>`;
 	return out;
 }

@@ -166,7 +166,7 @@ SystemWindow.levelUp(); // merges into an open level-up window
 - **Buttons**: min 110 × 45, padding 25 sides. Check button 55 × 55 with `Notification_IconCheck` at 61 × 61 centred (glyph 42).
 - **class**: line, then `[from]` field (`Shared_Box`, width 303, height 40), `Notification_Chevron` at 78 × 64 centred (glyph 42 × 28), `[to]` field on `Notification_FieldNew`, text Bold in Gain. Check button.
 - **quest** (title "Quest info"): sub line (small, may contain bold italic), `GOAL` heading, goal rows width 289: name | `[a/b]` | icon glyph 18 (`Notification_IconCheck` drawn at 26 × 26 when done, `Notification_IconBox` drawn at 21 × 21 otherwise). Warn line small, 17 above. Check button.
-- **rewards** (title "Quest rewards", no icon): line, group box width 375 (`Shared_Box`, padding 12 / 26) holding rows (`Shared_Box`, left-aligned, numbered), ask line, Yes/No.
+- **rewards** (title "Quest rewards", no icon): line, group box width 375 (`Shared_Box`, padding 12 / 26) holding rows (`Shared_Box`, left-aligned, numbered, height 39, 8 apart, 8 inside the padding). The group fits its rows up to 5, then scrolls (scrollbar only then). Ask line, Yes/No.
 - **levelup** (title "Notification", icon): level-up lines only, no actions.
 - **prompt**: lines + Yes (primary) / No (cancel) + timeout.
 - Item and Skill-acquired windows use this same frame but ship with Inventory and Skill Tree (they need those icons).

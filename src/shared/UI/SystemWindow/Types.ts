@@ -39,7 +39,7 @@ export interface ClassNotify extends NotifyBase {
 
 export interface QuestNotify extends NotifyBase {
 	readonly kind: "quest";
-	/** RichText sub line, e.g. "[Daily Quest: <b><i>Gate Patrol</i></b> has arrived.]" */
+	/** RichText sub line, e.g. "[Daily Quest issued: <b><i>Gate Patrol</i></b>]" */
 	readonly sub: string;
 	readonly goals: readonly QuestGoal[];
 	readonly warn?: string;

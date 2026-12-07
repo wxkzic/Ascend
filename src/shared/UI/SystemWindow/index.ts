@@ -3,6 +3,7 @@
 // Spec: docs/ui/notification.md "Notification behaviour".
 import { UserInputService } from "@rbxts/services";
 import { playSound } from "../Sounds";
+import { fill, Strings } from "../Strings";
 import { Time } from "../Theme";
 import { FilledContent, NotifyView } from "./NotifyView";
 import { Screen } from "./Screen";
@@ -27,7 +28,7 @@ let clickConn: RBXScriptConnection | undefined;
 let debugOn = false;
 
 const fmt = (t: number) => string.format("%.2f", t);
-const timerText = (seconds: number) => `${fmt(seconds)} seconds`;
+const timerText = (seconds: number) => fill(Strings.Common.seconds, { s: fmt(seconds) });
 const isLevelUp = (n: NotificationState) => n.data.kind === "levelup";
 const hasActions = (n: NotificationState) => (n.data.actions ?? []).size() > 0;
 const timeoutOf = (n: NotificationState) => n.data.timeout ?? 0;
@@ -96,7 +97,10 @@ function show(n: NotificationState) {
 
 	v.frame.open(() => {
 		if (n.done) return;
-		for (const [action, btn] of content.buttons) if (action.primary) btn.setSelected(true);
+		// Mouse-first: no button starts selected. Box at rest, BoxHover only under the cursor.
+		for (const [action, btn] of content.buttons) {
+			if (btn.syncHover()) UILog.debug(`button ${action.id}: opened under cursor, hover on`);
+		}
 		typewriter.start();
 		if (timeoutOf(n) > 0) n.timerEnd = os.clock() + timeoutOf(n);
 		if (isLevelUp(n) || (!hasActions(n) && timeoutOf(n) <= 0)) armAuto(n);
@@ -192,7 +196,7 @@ function levelUp(): void {
 		UILog.debug(`merged #${queued.id} (queued) now ${queued.count} levels`);
 		return;
 	}
-	notify({ kind: "levelup", title: "Notification", icon: true, count: 1 });
+	notify({ kind: "levelup", title: Strings.Common.notificationTitle, icon: true, count: 1 });
 }
 
 /** Register the character menu so it folds under notifications and comes back after them. */

@@ -3,6 +3,7 @@
 import { Lighting, Players, Workspace } from "@rbxts/services";
 import { Assets } from "../Assets";
 import { frame, make, sliceImage } from "../Builder";
+import { fill, Strings } from "../Strings";
 import { Colors, Ease, TextRoles, Time, tween } from "../Theme";
 import { UILog } from "../Log";
 
@@ -136,7 +137,7 @@ export const Screen = {
 	setBadge(waiting: number) {
 		const p = Screen.get();
 		p.badge.Visible = waiting > 0;
-		p.badgeText.Text = `+${waiting} queued`;
+		p.badgeText.Text = fill(Strings.Common.queued, { n: waiting });
 		UILog.debug(`badge ${waiting}`);
 	},
 	/** Red edge flash: transparency 1 → 0 → 0.7 → 0.15 → 1 at 0, 12, 35, 50, 100 %. */

@@ -1,5 +1,5 @@
 // src/shared/UI/SystemWindow/Ambient.ts
-// Everything that moves while a window is open: sparks, bar pulse, scan sweep, parallax, idle bob.
+// Everything that moves while a window is open: sparks, bar pulse, scan sweep (+ parallax, idle bob behind AmbientFlags).
 // One RenderStepped connection while open; sweep and bob are looping tweens.
 import { RunService, TweenService, UserInputService, Workspace } from "@rbxts/services";
 import { Assets } from "../Assets";
@@ -8,6 +8,17 @@ import { Effects, EffectsLevel } from "../Effects";
 import { Colors, Time } from "../Theme";
 import { ECHO_OFFSETS, GLOW, PANEL_X, PANEL_Y, WindowParts } from "./Layers";
 import { UILog } from "../Log";
+
+/**
+ * Motion that moves the window itself. Both off: the window sits still and centred.
+ * The code stays so either can come back by flipping its flag.
+ */
+export const AmbientFlags = {
+	/** Content and echo layers drift with the cursor. */
+	parallax: false,
+	/** Whole window bobs +-2 px over Time.idleBobPeriod. */
+	idleBob: false,
+};
 
 const rng = new Random();
 const POOL = 28;
@@ -123,8 +134,13 @@ export class Ambient {
 			});
 		}
 		const root = this.parts.root;
-		root.Position = new UDim2(0.5, 0, 0.5, -2);
-		this.bobTween = this.loop(root, Time.idleBobPeriod / 2, true, { Position: new UDim2(0.5, 0, 0.5, 2) });
+		if (AmbientFlags.idleBob) {
+			root.Position = new UDim2(0.5, 0, 0.5, -2);
+			this.bobTween = this.loop(root, Time.idleBobPeriod / 2, true, { Position: new UDim2(0.5, 0, 0.5, 2) });
+		} else {
+			root.Position = UDim2.fromScale(0.5, 0.5);
+		}
+		UILog.debug(`ambient: parallax ${AmbientFlags.parallax ? "on" : "off"}, idle bob ${AmbientFlags.idleBob ? "on" : "off"}`);
 
 		UILog.debug(
 			`sparks: pool of ${this.sparks.size()} + ${this.pulses.size() * 2} pulse ImageLabels built once, reused (layer holds ${this.parts.sparks.GetChildren().size()}), ${this.active} active`,
@@ -197,7 +213,7 @@ export class Ambient {
 		}
 
 		if (this.level === "Full") this.stepPulses(now);
-		if (this.level !== "Off") this.stepParallax();
+		if (AmbientFlags.parallax && this.level !== "Off") this.stepParallax();
 
 		if (!UILog.isDebug()) return;
 		this.cost += os.clock() - t0;
