@@ -1,0 +1,164 @@
+// src/shared/UI/SystemWindow/Screen.ts
+// The System ScreenGui: one UIScale root, world dim, penalty vignette and the queue badge.
+import { Lighting, Players, Workspace } from "@rbxts/services";
+import { Assets } from "../Assets";
+import { frame, make, sliceImage } from "../Builder";
+import { Colors, Ease, TextRoles, Time, tween } from "../Theme";
+import { UILog } from "../Log";
+
+const DESIGN_W = 1280;
+const DESIGN_H = 720;
+const MIN_SCALE = 0.75;
+
+export interface ScreenParts {
+	readonly gui: ScreenGui;
+	/** Full-screen frame in design px (sized 1/scale, scaled by the one UIScale). */
+	readonly root: Frame;
+	readonly uiScale: UIScale;
+	readonly badge: Frame;
+	readonly badgeText: TextLabel;
+	readonly vignette: ImageLabel;
+	readonly blur: BlurEffect;
+	readonly dim: ColorCorrectionEffect;
+}
+
+let parts: ScreenParts | undefined;
+let scale = 1;
+let dimmed = false;
+
+function updateScale(p: ScreenParts) {
+	const camera = Workspace.CurrentCamera;
+	const view = camera ? camera.ViewportSize : new Vector2(DESIGN_W, DESIGN_H);
+	// Fit the 1280×720 design inside the screen; floor keeps text readable in tiny windows.
+	scale = math.max(MIN_SCALE, math.min(view.X / DESIGN_W, view.Y / DESIGN_H));
+	p.uiScale.Scale = scale;
+	p.root.Size = UDim2.fromScale(1 / scale, 1 / scale);
+}
+
+function build(): ScreenParts {
+	const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
+	const gui = make("ScreenGui", {
+		Name: "SystemUI",
+		IgnoreGuiInset: false,
+		DisplayOrder: 50,
+		ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
+		ResetOnSpawn: false,
+	});
+	const uiScale = make("UIScale", {});
+	const root = frame({ Name: "Root", Size: UDim2.fromScale(1, 1) }, [uiScale]);
+	root.Parent = gui;
+
+	const badgeText = make("TextLabel", {
+		BackgroundTransparency: 1,
+		AutomaticSize: Enum.AutomaticSize.XY,
+		FontFace: TextRoles.Badge.font,
+		TextSize: TextRoles.Badge.size,
+		TextColor3: Colors.Readout,
+		Text: "",
+	});
+	const badge = make(
+		"Frame",
+		{
+			Name: "QueueBadge",
+			AnchorPoint: new Vector2(1, 1),
+			Position: new UDim2(1, -14, 1, -12),
+			AutomaticSize: Enum.AutomaticSize.XY,
+			BackgroundColor3: new Color3(0, 0, 0),
+			BackgroundTransparency: 0.45,
+			BorderSizePixel: 0,
+			Visible: false,
+			ZIndex: 20,
+		},
+		[
+			make("UIStroke", { Color: Colors.Line, Transparency: 0.6, Thickness: 1 }),
+			make("UIPadding", {
+				PaddingTop: new UDim(0, 4),
+				PaddingBottom: new UDim(0, 4),
+				PaddingLeft: new UDim(0, 10),
+				PaddingRight: new UDim(0, 10),
+			}),
+			badgeText,
+		],
+	);
+	badge.Parent = root;
+
+	// Penalty vignette: its own gui above everything, full screen including the top bar.
+	const penaltyGui = make("ScreenGui", {
+		Name: "SystemPenalty",
+		IgnoreGuiInset: true,
+		DisplayOrder: 1000,
+		ResetOnSpawn: false,
+		ScreenInsets: Enum.ScreenInsets.None,
+	});
+	const vignette = sliceImage(Assets.Notification.PenaltyVignette, {
+		Size: UDim2.fromScale(1, 1),
+		ImageTransparency: 1,
+		Parent: penaltyGui,
+	});
+
+	const blur = make("BlurEffect", { Name: "SystemBlur", Size: 0, Parent: Lighting });
+	const dim = make("ColorCorrectionEffect", { Name: "SystemDim", Brightness: 0, Parent: Lighting });
+
+	penaltyGui.Parent = playerGui;
+	gui.Parent = playerGui;
+
+	const p: ScreenParts = { gui, root, uiScale, badge, badgeText, vignette, blur, dim };
+	let cameraConn: RBXScriptConnection | undefined;
+	const bindCamera = () => {
+		cameraConn?.Disconnect();
+		const camera = Workspace.CurrentCamera;
+		if (camera) cameraConn = camera.GetPropertyChangedSignal("ViewportSize").Connect(() => updateScale(p));
+		updateScale(p);
+	};
+	Workspace.GetPropertyChangedSignal("CurrentCamera").Connect(bindCamera);
+	bindCamera();
+	return p;
+}
+
+export const Screen = {
+	get(): ScreenParts {
+		if (!parts) parts = build();
+		return parts;
+	},
+	scale: () => scale,
+	/** Safe-area size in design px. */
+	safeSize(): Vector2 {
+		const abs = Screen.get().gui.AbsoluteSize;
+		return new Vector2(abs.X / scale, abs.Y / scale);
+	},
+	setDim(on: boolean) {
+		if (on === dimmed) return;
+		dimmed = on;
+		const p = Screen.get();
+		tween(p.blur, Ease.quadOut(Time.worldDim), { Size: on ? 10 : 0 });
+		tween(p.dim, Ease.quadOut(Time.worldDim), { Brightness: on ? -0.15 : 0 });
+	},
+	setBadge(waiting: number) {
+		const p = Screen.get();
+		p.badge.Visible = waiting > 0;
+		p.badgeText.Text = `+${waiting} queued`;
+		UILog.debug(`badge ${waiting}`);
+	},
+	/** Red edge flash: transparency 1 → 0 → 0.7 → 0.15 → 1 at 0, 12, 35, 50, 100 %. */
+	penaltyFlash() {
+		const v = Screen.get().vignette;
+		const d = Time.penaltyFlash;
+		const keys: [number, number][] = [
+			[0.12, 0],
+			[0.35, 0.7],
+			[0.5, 0.15],
+			[1, 1],
+		];
+		v.ImageTransparency = 1;
+		let prev = 0;
+		const step = (i: number) => {
+			if (i >= keys.size()) return;
+			const [at, value] = keys[i];
+			const tw = tween(v, Ease.linear((at - prev) * d), { ImageTransparency: value });
+			prev = at;
+			tw.Completed.Once(() => step(i + 1));
+		};
+		step(0);
+		UILog.debug("penalty flash");
+	},
+};
