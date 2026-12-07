@@ -38,6 +38,78 @@ export const Strings = {
 		goalHeading: "<u>GOAL</u>",
 	},
 
+	/** Shared by every menu window (Status, Equipment / Inventory, Skill Tree). */
+	Menu: {
+		/** Detail card title prefix for items (Inventory / Equipment). */
+		itemPrefix: "ITEM: ",
+	},
+
+	/** Status window. {n} = a number the game fills in. */
+	Status: {
+		title: "Status",
+		level: "LEVEL",
+		job: "JOB:",
+		titleLabel: "TITLE:",
+		exp: "EXP",
+		hp: "HP",
+		mp: "MP",
+		fatigue: "FATIGUE",
+		/** Stat key in a row, {k} = STR, VIT, … */
+		statKey: "{k}:",
+		availablePoints: "Available Ability Points",
+		resetAll: "Reset all stats",
+		reset: "Reset",
+		confirm: "Confirm",
+		notePendingOne: "1 point pending",
+		notePendingMany: "{n} points pending",
+		noteSpendOne: "1 point to spend",
+		noteSpendMany: "{n} points to spend",
+		noteNone: "No points to spend",
+		details: "DETAILS",
+		detailRows: {
+			maxHp: "Max HP",
+			maxMp: "Max MP",
+			attack: "Attack",
+			defence: "Defence",
+			crit: "Critical rate",
+			attackSpeed: "Attack speed",
+			mpRegen: "MP regen",
+			damageTaken: "Damage taken",
+		},
+		/** Preview after a DETAILS value while points are pending. If ▲ shows as a box in-game, use "+{n}". */
+		detailUp: "▲{n}",
+		/** Stat card meta row. */
+		metaBase: "Base {n}",
+		metaGear: "Gear +{n}",
+		metaPending: "Pending +{n}",
+		/** Current / max under bars. */
+		ratio: "{a} / {b}",
+		/** DETAILS "Damage taken": physical / magic reduction. */
+		damageTaken: "−{a}% / −{b}%",
+		plus: "+",
+		minus: "−",
+		/** Gear chip and pending chip in a stat row. */
+		gearChip: "+{n}",
+		pendingChip: "(+{n})",
+		stats: {
+			STR: { name: "Strength", desc: "Raises physical attack. 1 STR = 3 ATK." },
+			VIT: { name: "Vitality", desc: "Raises max HP and defence. 1 VIT = 20 HP." },
+			AGI: { name: "Agility", desc: "Raises attack and movement speed." },
+			INT: { name: "Intelligence", desc: "Raises max MP and mana regeneration. 1 INT = 10 MP." },
+			PER: { name: "Perception", desc: "Raises critical rate and detection range." },
+		},
+		/** "Reset all stats" confirmation (System prompt). */
+		resetPrompt: {
+			lines: [
+				"Reset all stats?",
+				`${red("{n} ability points")} will return to the pool.`,
+				"This cannot be undone.",
+			],
+			reset: "Reset",
+			cancel: "Cancel",
+		},
+	},
+
 	/** Showcase panel buttons (live game, only while SHOWCASE_ENABLED). One per /sysui preset. */
 	Showcase: {
 		prompt: "Prompt",
@@ -50,6 +122,7 @@ export const Strings = {
 		level3: "Level up x3",
 		chain: "Chain (3)",
 		all: "Play all",
+		status: "Status window",
 	},
 
 	/** Test notifications fired by /sysui and the showcase panel. */

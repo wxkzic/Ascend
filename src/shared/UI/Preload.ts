@@ -19,6 +19,8 @@ function imageEntries(): Entry[] {
 	const groups: [string, Record<string, UIImage>][] = [
 		["Shared", Assets.Shared],
 		["Notification", Assets.Notification],
+		["Menu", Assets.Menu],
+		["Status", Assets.Status],
 	];
 	for (const [groupName, group] of groups) {
 		for (const [name, image] of pairs(group)) {

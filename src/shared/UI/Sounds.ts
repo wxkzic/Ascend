@@ -12,6 +12,7 @@ export type UISound =
 	| "penaltyAlarm"
 	| "glitch"
 	| "levelUp"
+	| "tick"
 	| "close";
 
 const IDS: Record<UISound, string> = {
@@ -24,6 +25,7 @@ const IDS: Record<UISound, string> = {
 	penaltyAlarm: "",
 	glitch: "",
 	levelUp: "",
+	tick: "",
 	close: "",
 };
 

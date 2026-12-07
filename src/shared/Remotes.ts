@@ -13,6 +13,14 @@ export const RemoteNames = {
 	Debug: "SystemDebug",
 	/** client → server, only while SHOWCASE_ENABLED: (command: ShowcaseCommand) */
 	Showcase: "SystemShowcase",
+	/** RemoteFunction, client → server: () → StatusSnapshot. Called once when the client starts. */
+	StatusGet: "StatusGet",
+	/** server → client: (snapshot: StatusSnapshot) whenever anything changes. */
+	StatusChanged: "StatusChanged",
+	/** RemoteFunction, client → server: ({ STR, VIT, AGI, INT, PER }) → SpendResult. */
+	StatusSpend: "StatusSpend",
+	/** RemoteFunction, client → server: () → ResetResult. */
+	StatusReset: "StatusReset",
 } as const;
 
 export interface SystemRemotes {
@@ -20,10 +28,33 @@ export interface SystemRemotes {
 	readonly choice: RemoteEvent;
 	readonly debug?: RemoteEvent;
 	readonly showcase?: RemoteEvent;
+	readonly statusGet: RemoteFunction;
+	readonly statusChanged: RemoteEvent;
+	readonly statusSpend: RemoteFunction;
+	readonly statusReset: RemoteFunction;
 }
 
-/** Server: create the remotes. Client: wait for them. */
+type RemoteClass = "RemoteEvent" | "RemoteFunction";
+
+/** Server: find or create a remote of the given class in the folder. */
+function ensure<C extends RemoteClass>(folder: Folder, className: C, name: string): CreatableInstances[C] {
+	const existing = folder.FindFirstChild(name);
+	if (existing?.IsA(className)) return existing as CreatableInstances[C];
+	const r = new Instance(className);
+	r.Name = name;
+	r.Parent = folder;
+	return r;
+}
+
+let cached: SystemRemotes | undefined;
+
+/** Server: create the remotes. Client: wait for them. Built once, then cached. */
 export function getSystemRemotes(): SystemRemotes {
+	if (!cached) cached = build();
+	return cached;
+}
+
+function build(): SystemRemotes {
 	if (RunService.IsServer()) {
 		let folder = ReplicatedStorage.FindFirstChild(RemoteNames.Folder) as Folder | undefined;
 		if (!folder) {
@@ -31,30 +62,33 @@ export function getSystemRemotes(): SystemRemotes {
 			folder.Name = RemoteNames.Folder;
 			folder.Parent = ReplicatedStorage;
 		}
-		const remote = (name: string) => {
-			const existing = folder!.FindFirstChild(name);
-			if (existing?.IsA("RemoteEvent")) return existing;
-			const r = new Instance("RemoteEvent");
-			r.Name = name;
-			r.Parent = folder;
-			return r;
-		};
+		const event = (name: string) => ensure(folder!, "RemoteEvent", name);
+		const fn = (name: string) => ensure(folder!, "RemoteFunction", name);
 		return {
-			notify: remote(RemoteNames.Notify),
-			choice: remote(RemoteNames.Choice),
-			debug: RunService.IsStudio() ? remote(RemoteNames.Debug) : undefined,
-			showcase: SHOWCASE_ENABLED ? remote(RemoteNames.Showcase) : undefined,
+			notify: event(RemoteNames.Notify),
+			choice: event(RemoteNames.Choice),
+			debug: RunService.IsStudio() ? event(RemoteNames.Debug) : undefined,
+			showcase: SHOWCASE_ENABLED ? event(RemoteNames.Showcase) : undefined,
+			statusGet: fn(RemoteNames.StatusGet),
+			statusChanged: event(RemoteNames.StatusChanged),
+			statusSpend: fn(RemoteNames.StatusSpend),
+			statusReset: fn(RemoteNames.StatusReset),
 		};
 	}
 	const folder = ReplicatedStorage.WaitForChild(RemoteNames.Folder);
+	const wait = <T extends Instance>(name: string) => folder.WaitForChild(name) as T;
 	return {
-		notify: folder.WaitForChild(RemoteNames.Notify) as RemoteEvent,
-		choice: folder.WaitForChild(RemoteNames.Choice) as RemoteEvent,
+		notify: wait<RemoteEvent>(RemoteNames.Notify),
+		choice: wait<RemoteEvent>(RemoteNames.Choice),
 		debug: RunService.IsStudio()
 			? (folder.WaitForChild(RemoteNames.Debug, 5) as RemoteEvent | undefined)
 			: undefined,
 		showcase: SHOWCASE_ENABLED
 			? (folder.WaitForChild(RemoteNames.Showcase, 5) as RemoteEvent | undefined)
 			: undefined,
+		statusGet: wait<RemoteFunction>(RemoteNames.StatusGet),
+		statusChanged: wait<RemoteEvent>(RemoteNames.StatusChanged),
+		statusSpend: wait<RemoteFunction>(RemoteNames.StatusSpend),
+		statusReset: wait<RemoteFunction>(RemoteNames.StatusReset),
 	};
 }

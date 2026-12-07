@@ -1,12 +1,12 @@
 """Measure the System UI PNGs in docs/ui/art (no dependencies: pure-Python PNG decode).
 
-For every Shared_* PNG prints:
+For every PNG (or only names starting with --prefix, e.g. --prefix Menu_) prints:
   size      PNG size in px
   any       bounding box of pixels with alpha > 8   (everything, faint glow included)
   body      bounding box of pixels with alpha >= THRESH (default 9, i.e. alpha > 8) -> Assets.ts body
-  solid     side slabs only: bounding box of alpha >= 128 -> Assets.ts solid
+  solid     slabs, selection/tab boxes and bar tracks: bounding box of alpha >= 128 -> Assets.ts solid
   lineY     bars only: centre of the bright line band (most common near-white run per column)
-Usage: python tools/measure-art.py [art_dir] [--thresh 9]
+Usage: python tools/measure-art.py [art_dir] [--thresh 9] [--prefix Menu_]
 """
 import json, os, struct, sys, zlib
 
@@ -100,25 +100,31 @@ def line_row(px, w, h):
     (y0, y1), _ = bands.most_common(1)[0]
     return (y0 + y1) / 2, [y0, y1]
 
+# Images whose solid (alpha >= 128) box is the element box the layout places them by.
+SOLID = ("Shared_Side", "Menu_Select", "Menu_TabOn", "Menu_BarTrack")
+
 def main():
     args = sys.argv[1:]
     thresh = 9
     if "--thresh" in args:
         i = args.index("--thresh"); thresh = int(args[i + 1]); del args[i:i + 2]
+    prefixes = ("Shared_", "Notification_", "Menu_", "Status_")
+    if "--prefix" in args:
+        i = args.index("--prefix"); prefixes = (args[i + 1],); del args[i:i + 2]
     art = args[0] if args else os.path.join(os.path.dirname(__file__), "..", "docs", "ui", "art")
     out = {}
     for name in sorted(os.listdir(art)):
-        if not (name.startswith("Shared_") and name.endswith(".png")): continue
+        if not (name.startswith(prefixes) and name.endswith(".png")): continue
         w, h, px = read_png(os.path.join(art, name))
         r = {"size": [w, h],
              "any": bbox(px, w, h, lambda p: p[3] > 8),
              "body": bbox(px, w, h, lambda p: p[3] >= thresh)}
         if name.startswith("Shared_Bar"):
             r["lineY"], r["lineBand"] = line_row(px, w, h)
-        if name.startswith("Shared_Side"):
+        if name.startswith(SOLID):
             # Solid slab (alpha >= 128): what the eye reads as the slab; layout places slabs by it.
             r["solid"] = bbox(px, w, h, lambda p: p[3] >= 128)
-            print(f"{name[:-4]:<20} solid(a>=128) {r['solid']}  -> Assets.ts solid")
+            print(f"{name[:-4]:<22} solid(a>=128) {r['solid']}  -> Assets.ts solid")
         if name.startswith("Shared_Side") and r["any"]:
             r["interior"] = interior(px, r["any"])
         out[name[:-4]] = r
@@ -128,7 +134,7 @@ def main():
                   f"alpha>=128 {i['solid']*100:.0f}%, alpha<=8 {i['empty']*100:.0f}%, "
                   f"mean RGB (alpha-weighted) {i['rgb']}")
             print(f"{'':<20} mid-row alpha profile (x: alpha): {i['profile']}")
-        print(f"{name[:-4]:<20} size {w}x{h}  any {r['any']}  body(a>={thresh}) {r['body']}" +
+        print(f"{name[:-4]:<22} size {w}x{h}  any {r['any']}  body(a>={thresh}) {r['body']}" +
               (f"  lineY {r['lineY']} (band {r['lineBand']})" if "lineY" in r else ""))
     print(json.dumps(out))
 

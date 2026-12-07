@@ -202,6 +202,17 @@ function levelUp(): void {
 	notify({ kind: "levelup", title: Strings.Common.notificationTitle, icon: true, count: 1 });
 }
 
+/**
+ * A menu is opening. If a notification is on screen (or queued), the menu must open folded:
+ * this marks it folded so it is restored when the queue empties. Returns true when it must wait.
+ */
+function deferMenu(): boolean {
+	if (!active) return false;
+	menuFolded = true;
+	UILog.debug("menu opens folded (notification on screen)");
+	return true;
+}
+
 /** Register the character menu so it folds under notifications and comes back after them. */
 function setMenuHost(host: MenuHost | undefined): void {
 	menuHost = host;
@@ -219,6 +230,7 @@ export const SystemWindow = {
 	notify,
 	levelUp,
 	setMenuHost,
+	deferMenu,
 	setDebug,
 	isDebug: () => debugOn,
 	/** Open notification + waiting ones. */

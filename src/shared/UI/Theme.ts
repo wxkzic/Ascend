@@ -16,6 +16,16 @@ export const Colors = {
 	FringeCyan: Color3.fromHex("#32E6FF"),
 	Glyph: Color3.fromHex("#A8ECFF"),
 	Readout: Color3.fromHex("#96D7FF"),
+	// Menu windows (docs/ui/status.md)
+	GainSoft: Color3.fromHex("#5DFF8F"),
+	Pending: Color3.fromHex("#FFE08A"),
+	DangerSoft: Color3.fromHex("#FF7D96"),
+	Detail: Color3.fromHex("#D6EFFF"),
+	TabText: Color3.fromHex("#CFEAFF"),
+	White: Color3.fromHex("#FFFFFF"),
+	SquareBg: Color3.fromHex("#02060C"),
+	SquareHover: Color3.fromHex("#46AAFF"),
+	BarGlowBlue: Color3.fromHex("#78D2FF"),
 } as const;
 
 /** Hex strings for RichText `<font color="...">`. */
@@ -46,6 +56,8 @@ export const Glows = {
 	Red: { color: Colors.Danger, thickness: 2, transparency: 0.75 },
 	/** textGlowGreen. Mockup .fc --c:#3DFF7A: 0 0 .35em c@85%, 0 0 1em c@45%. */
 	Green: { color: Colors.Gain, thickness: 2, transparency: 0.75 },
+	/** Pending stat points (menu). */
+	Pending: { color: Color3.fromHex("#FFC850"), thickness: 1, transparency: 0.5 },
 } as const satisfies Record<string, TextGlow>;
 
 /** Rich-text stroke tag for a glow around `text` (no colour change). */
@@ -89,6 +101,26 @@ export const TextRoles = {
 	GoalHeading: role(Enum.FontWeight.Bold, 20, 33, Glows.Body),
 	LevelUp: role(Enum.FontWeight.Bold, 25, 44, Glows.Body, true),
 	Badge: role(Enum.FontWeight.Medium, 14, 14, Glows.Body),
+	// ===== Menu windows (docs/ui/status.md). Pitch = size unless the spec gives a line height. =====
+	MenuTitle: role(Enum.FontWeight.SemiBold, 20, 20, Glows.Title),
+	Tab: role(Enum.FontWeight.SemiBold, 12, 12, Glows.Body),
+	Heading: role(Enum.FontWeight.SemiBold, 12, 12, Glows.Body),
+	LevelNumber: role(Enum.FontWeight.SemiBold, 58, 58, Glows.Body),
+	FieldLabel: role(Enum.FontWeight.Medium, 11, 11, Glows.Body),
+	FieldValue: role(Enum.FontWeight.SemiBold, 17, 17, Glows.Body),
+	Meta: role(Enum.FontWeight.Medium, 12, 12, Glows.Body),
+	MetaBold: role(Enum.FontWeight.SemiBold, 12, 12, Glows.Body),
+	Tiny: role(Enum.FontWeight.Medium, 9, 9, Glows.Body),
+	SmallBold: role(Enum.FontWeight.Bold, 16, 16, Glows.Body),
+	StatKey: role(Enum.FontWeight.SemiBold, 14, 14, Glows.Body),
+	StatValue: role(Enum.FontWeight.SemiBold, 21, 21, Glows.Body),
+	ApNumber: role(Enum.FontWeight.SemiBold, 45, 45, Glows.Body),
+	ApCaption: role(Enum.FontWeight.Medium, 10, 13, Glows.Body),
+	MenuButton: role(Enum.FontWeight.SemiBold, 15, 15, Glows.Body),
+	Detail: role(Enum.FontWeight.Medium, 13, 13, Glows.Body),
+	DetailValue: role(Enum.FontWeight.SemiBold, 13, 13, Glows.Body),
+	CardName: role(Enum.FontWeight.SemiBold, 16, 16, Glows.Body),
+	CardDesc: role(Enum.FontWeight.Medium, 13, 19.5, Glows.Body),
 } as const satisfies Record<string, TextRole>;
 
 /** Decode scramble glyphs (Montserrat has no block or Greek glyphs). */
@@ -129,6 +161,8 @@ export const Time = {
 	penaltyFlash: 1,
 	levelUpPop: 0.35,
 	menuFold: 0.24,
+	/** Menu capsule bar fill (Quad Out). */
+	barFill: 0.5,
 } as const;
 
 export const Ease = {

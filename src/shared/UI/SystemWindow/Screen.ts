@@ -26,6 +26,8 @@ export interface ScreenParts {
 let parts: ScreenParts | undefined;
 let scale = 1;
 let dimmed = false;
+/** Who wants the world dimmed (notification, menu). Dim stays on while any owner holds it. */
+const dimOwners = new Set<string>();
 
 function updateScale(p: ScreenParts) {
 	const camera = Workspace.CurrentCamera;
@@ -127,7 +129,11 @@ export const Screen = {
 		const abs = Screen.get().gui.AbsoluteSize;
 		return new Vector2(abs.X / scale, abs.Y / scale);
 	},
-	setDim(on: boolean) {
+	/** World dim (blur + darken). `owner` lets a notification and a menu hold it independently. */
+	setDim(on: boolean, owner = "notification") {
+		if (on) dimOwners.add(owner);
+		else dimOwners.delete(owner);
+		on = dimOwners.size() > 0;
 		if (on === dimmed) return;
 		dimmed = on;
 		const p = Screen.get();

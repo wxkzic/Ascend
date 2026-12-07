@@ -1,0 +1,82 @@
+// ===== Paste into src/shared/UI/Assets.ts =====
+// 1) Add these two blocks inside `Assets`, under `Notification` (do not touch Shared or Notification).
+// 2) Replace allImageIds() with the version at the bottom (it adds Menu and Status to the preload).
+// Spec: docs/ui/status.md. After pasting the IDs, run `python tools/measure-art.py` and confirm the
+// body / solid boxes match the values below (they were measured from the exported PNGs).
+//
+// Placement (same rules as Shared): box-like images (pad) are drawn over the element box grown by
+// `pad` on every side. Bar images are 9-sliced horizontally ONLY: draw them at their native height
+// (px.Y / scale) and stretch only the width. `solid` here = the exact element box inside the PNG.
+
+	// ===== Menu: shared parts of every menu window (Status, Equipment/Inventory, Skill Tree) =====
+	Menu: {
+		// Close "X" glyph inside the close button (Shared_Box 36 x 36). Glyph 18, draw 24 x 24 centred.
+		IconClose: img([48, 48], 2, { id: "88247009013316", body: rect(13, 13, 35, 35), pad: 3 }),
+		// Selected list row (Status stat rows; later inventory list rows). Element grown by pad. Slice.
+		Select: img([304, 184], 2, {
+			id: "120368244503407",
+			body: rect(19, 19, 285, 165),
+			solid: rect(32, 32, 272, 152),
+			slice: rect(56, 56, 248, 128),
+			pad: 16,
+		}),
+		// Selected tab (Equipment / Inventory tabs). Element grown by pad. Slice.
+		TabOn: img([304, 184], 2, {
+			id: "107256915521804",
+			body: rect(21, 21, 283, 163),
+			solid: rect(32, 32, 272, 152),
+			slice: rect(56, 56, 248, 128),
+			pad: 16,
+		}),
+		// Destructive secondary button ("Reset all stats"): pink line + corner ticks, no fill. Slice.
+		BtnDanger: img([336, 216], 2, { id: "100352309287975", body: rect(42, 42, 294, 174), slice: rect(72, 72, 264, 144), pad: 24 }),
+		// Hover state of BtnDanger: red tint + red glow. Same box and slice.
+		BtnDangerHover: img([336, 216], 2, { id: "81813225609098", body: rect(36, 36, 300, 180), slice: rect(72, 72, 264, 144), pad: 24 }),
+		// Capsule bar track, element height 14 (HP / MP). Draw height 38. Slice horizontal only.
+		BarTrack: img([288, 76], 2, {
+			id: "138992468687577",
+			body: rect(16, 14, 272, 62),
+			solid: rect(24, 24, 264, 52),
+			slice: rect(56, 0, 232, 76),
+			pad: 12,
+		}),
+		// Thin capsule bar track, element height 10 (EXP). Draw height 34. Slice horizontal only.
+		BarTrackThin: img([288, 68], 2, {
+			id: "80148592260914",
+			body: rect(17, 14, 271, 54),
+			solid: rect(24, 24, 264, 44),
+			slice: rect(52, 0, 236, 68),
+			pad: 12,
+		}),
+		// White glow around a bar fill of height 8 (glow only, the fill area is empty). Tint with
+		// ImageColor3; ImageTransparency = 1 - glow alpha. Draw height 36. Slice horizontal only.
+		BarGlow: img([296, 72], 2, { id: "77493749991439", body: rect(15, 11, 281, 61), slice: rect(48, 0, 248, 72), pad: 14 }),
+		// Same for a bar fill of height 4 (EXP). Draw height 28. Slice horizontal only.
+		BarGlowThin: img([288, 56], 2, { id: "78381176627225", body: rect(14, 10, 274, 46), slice: rect(40, 0, 248, 56), pad: 12 }),
+	},
+
+	// ===== Status =====
+	// Stat and vital icons: glyph 36 + 10 glow pad on each side (draw = glyph x 56 / 36, centred on the glyph).
+	Status: {
+		IconSTR: img([112, 112], 2, { id: "81115739099040", body: rect(10, 27, 102, 85), pad: 10 }),
+		IconAGI: img([112, 112], 2, { id: "130747269652795", body: rect(15, 11, 94, 101), pad: 10 }),
+		IconVIT: img([112, 112], 2, { id: "116682526363582", body: rect(16, 17, 96, 97), pad: 10 }),
+		IconINT: img([112, 112], 2, { id: "104832520900915", body: rect(18, 9, 94, 101), pad: 10 }),
+		IconPER: img([112, 112], 2, { id: "102591838580745", body: rect(8, 14, 104, 98), pad: 10 }),
+		IconHP: img([112, 112], 2, { id: "138783893458162", body: rect(8, 8, 104, 104), pad: 10 }),
+		IconMP: img([112, 112], 2, { id: "111597994454991", body: rect(16, 9, 96, 104), pad: 10 }),
+		IconFatigue: img([112, 112], 2, { id: "127621843184801", body: rect(12, 12, 100, 105), pad: 10 }),
+	},
+
+// ===== Replace allImageIds() with this =====
+/** Every image, for ContentProvider:PreloadAsync on join. */
+export function allImageIds(): string[] {
+	const ids: string[] = [];
+	const groups = [Assets.Shared, Assets.Notification, Assets.Menu, Assets.Status] as Record<string, UIImage>[];
+	for (const group of groups) {
+		for (const [, a] of pairs(group)) {
+			if (a.id !== "") ids.push(a.id);
+		}
+	}
+	return ids;
+}

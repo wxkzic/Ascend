@@ -20,5 +20,6 @@ export const SHOWCASE_COMMANDS = [
 	"level3",
 	"chain",
 	"all",
+	"status",
 ] as const;
 export type ShowcaseCommand = (typeof SHOWCASE_COMMANDS)[number];

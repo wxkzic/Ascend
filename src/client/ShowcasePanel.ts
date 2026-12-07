@@ -8,6 +8,8 @@ import { getSystemRemotes } from "shared/Remotes";
 import { make } from "shared/UI/Builder";
 import { Strings } from "shared/UI/Strings";
 import { SystemWindow } from "shared/UI/SystemWindow";
+import { Menus } from "shared/UI/Menu/Menus";
+import { Status } from "./StatusClient";
 
 /** Bring the panel back if no window has appeared this long after a click (request lost). */
 const START_TIMEOUT = 5;
@@ -29,10 +31,16 @@ function finish(state: PanelState) {
 }
 
 function play(state: PanelState, remote: RemoteEvent, cmd: ShowcaseCommand) {
-	// Not while our own showcase or any other notification is on screen.
-	if (state.playing || SystemWindow.pending() > 0) return;
+	// Not while our own showcase, a notification or a menu is on screen.
+	if (state.playing || SystemWindow.pending() > 0 || Menus.current()) return;
 	state.playing = true;
 	state.gui.Enabled = false;
+	if (cmd === "status") {
+		// Opens the window only (client side); the panel comes back when it closes.
+		state.idleConn = Menus.closed.Connect(() => finish(state));
+		Status.open();
+		return;
+	}
 	state.idleConn = SystemWindow.idle.Connect(() => finish(state));
 	remote.FireServer(cmd);
 	task.delay(START_TIMEOUT, () => {

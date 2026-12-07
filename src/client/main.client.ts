@@ -1,4 +1,5 @@
 import { startShowcasePanel } from "./ShowcasePanel";
+import { Status } from "./StatusClient";
 import { Effects, EffectsLevel } from "shared/UI/Effects";
 import { preloadUI } from "shared/UI/Preload";
 import { getSystemRemotes } from "shared/Remotes";
@@ -21,6 +22,7 @@ remotes.notify.OnClientEvent.Connect((serverId: unknown, payload: unknown) => {
 const LEVELS: Record<string, EffectsLevel> = { full: "Full", reduced: "Reduced", off: "Off" };
 remotes.debug?.OnClientEvent.Connect((command: unknown, arg: unknown) => {
 	if (command === "fx" && typeIs(arg, "string") && LEVELS[arg] !== undefined) Effects.set(LEVELS[arg]);
+	if (command === "status") Status.open();
 	if (command === "debug")
 		SystemWindow.setDebug(arg === "on" ? true : arg === "off" ? false : !SystemWindow.isDebug());
 });

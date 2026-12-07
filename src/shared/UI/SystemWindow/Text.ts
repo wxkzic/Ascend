@@ -118,10 +118,18 @@ const TITLE_H = 51;
  * Explicit sizes, no AutomaticSize: the box width is measured from the text, and the text sits
  * inside it between the 30 / 27 px paddings (centred when the box is at its 199 px minimum).
  */
-export function titleBox(): TitleBox {
-	const box = frame({ Name: "TitleBox", Size: UDim2.fromOffset(TITLE_MIN_W, TITLE_H) });
+export interface TitleBoxOptions {
+	readonly minWidth?: number;
+	readonly height?: number;
+	readonly role?: TextRole;
+}
+
+export function titleBox(opts: TitleBoxOptions = {}): TitleBox {
+	const minW = opts.minWidth ?? TITLE_MIN_W;
+	const h = opts.height ?? TITLE_H;
+	const role = opts.role ?? TextRoles.Title;
+	const box = frame({ Name: "TitleBox", Size: UDim2.fromOffset(minW, h) });
 	boxBacking(box);
-	const role = TextRoles.Title;
 	const make1 = (color: Color3, transparency: number, z: number, withStroke: boolean) => {
 		const l = make("TextLabel", {
 			BackgroundTransparency: 1,
@@ -155,7 +163,7 @@ export function titleBox(): TitleBox {
 			red.Text = t;
 			cyan.Text = t;
 			const w = math.ceil(measureText(role, t).X);
-			box.Size = UDim2.fromOffset(math.max(TITLE_MIN_W, w + TITLE_PAD_L + TITLE_PAD_R), TITLE_H);
+			box.Size = UDim2.fromOffset(math.max(minW, w + TITLE_PAD_L + TITLE_PAD_R), h);
 		},
 		setFringe,
 	};
@@ -172,7 +180,7 @@ export interface SystemButton {
 }
 
 /** Is the cursor inside this object's on-screen box? */
-function cursorOver(g: GuiObject): boolean {
+export function cursorOver(g: GuiObject): boolean {
 	let p = UserInputService.GetMouseLocation();
 	const gui = g.FindFirstAncestorWhichIsA("ScreenGui");
 	if (gui && !gui.IgnoreGuiInset) p = p.sub(GuiService.GetGuiInset()[0]);

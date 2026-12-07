@@ -2,6 +2,7 @@
 // Studio-only chat command to fire every notification kind through the real remotes.
 // The presets are also played by the showcase panel (see Showcase.ts) through `playPreset`.
 //   /sysui prompt | info | class | quest | rewards | rewards7 | levelup | level3 | chain | all
+//   /sysui status | statusdemo | exp <n>
 //   /sysui fx full | reduced | off
 //   /sysui debug [on | off]   layout overlay: target bar lines + layer outlines
 import { Players, RunService, TextChatService } from "@rbxts/services";
@@ -9,6 +10,7 @@ import { getSystemRemotes } from "shared/Remotes";
 import { SHOWCASE_COMMANDS, ShowcaseCommand } from "shared/Config";
 import { Strings } from "shared/UI/Strings";
 import type { NotifyData } from "shared/UI/SystemWindow/Types";
+import { StatusService } from "./StatusService";
 import { levelUpPlayer, notifyPlayer } from "./SystemNotifications";
 
 const T = Strings.Test;
@@ -92,6 +94,9 @@ export function playPreset(player: Player, cmd: ShowcaseCommand): void {
 	} else if (cmd === "all") {
 		for (const name of ["prompt", "info", "class", "quest", "rewards"]) notifyPlayer(player, PRESETS[name]);
 		levelUpPlayer(player);
+	} else if (cmd === "status") {
+		// Opens the window only. Studio: through the debug remote (the showcase panel opens it client-side).
+		getSystemRemotes().debug?.FireClient(player, "status", "open");
 	}
 }
 
@@ -101,13 +106,19 @@ function run(player: Player, args: string[]) {
 	const cmd = args[0] ?? "";
 	if (isPreset(cmd)) {
 		playPreset(player, cmd);
+	} else if (cmd === "statusdemo") {
+		StatusService.setDemo(player);
+	} else if (cmd === "exp") {
+		const n = tonumber(args[1]);
+		if (n !== undefined && n > 0) StatusService.grantExp(player, math.floor(n));
+		else print("[SystemUI/test] /sysui exp <n>");
 	} else if (cmd === "debug") {
 		getSystemRemotes().debug?.FireClient(player, "debug", args[1] ?? "toggle");
 	} else if (cmd === "fx") {
 		getSystemRemotes().debug?.FireClient(player, "fx", args[1] ?? "full");
 	} else {
 		print(
-			"[SystemUI/test] /sysui prompt|info|class|quest|rewards|rewards7|levelup|level3|chain|all  ·  /sysui fx full|reduced|off  ·  /sysui debug [on|off]",
+			"[SystemUI/test] /sysui prompt|info|class|quest|rewards|rewards7|levelup|level3|chain|all  ·  /sysui status|statusdemo|exp <n>  ·  /sysui fx full|reduced|off  ·  /sysui debug [on|off]",
 		);
 	}
 }
