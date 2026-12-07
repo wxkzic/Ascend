@@ -3,7 +3,7 @@
 import { Assets } from "../Assets";
 import { esc, fixedImage, frame, make } from "../Builder";
 import { Strings } from "../Strings";
-import { Colors, Ease, Hex, Strokes, TextRole, TextRoles, Time, tween } from "../Theme";
+import { Colors, Ease, glowText, Glows, TextRole, TextRoles, Time, tween } from "../Theme";
 import { UILog } from "../Log";
 import { RichLine } from "./RichLine";
 import { Screen } from "./Screen";
@@ -40,7 +40,7 @@ class BodyBuilder {
 		props: Partial<WritableInstanceProperties<TextLabel>> = {},
 	) {
 		const l = label(role, "", { LayoutOrder: this.next(), Parent: parent, ...props });
-		const rich = new RichLine(l, text);
+		const rich = new RichLine(l, text, role.glow);
 		this.lines.push(rich);
 		return rich;
 	}
@@ -65,6 +65,8 @@ function buildClass(b: BodyBuilder, n: ClassNotify) {
 		const f = b.box(303, { Size: UDim2.fromOffset(303, 40), AutomaticSize: Enum.AutomaticSize.None });
 		boxBacking(f, isNew ? Assets.Notification.FieldNew : Assets.Shared.Box);
 		const role = isNew ? TextRoles.BodyBold : TextRoles.Body;
+		// New class: green word with its own green glow (mockup .fc), no blue base glow.
+		const glow = isNew ? undefined : role.glow;
 		const l = label(
 			role,
 			"",
@@ -76,9 +78,10 @@ function buildClass(b: BodyBuilder, n: ClassNotify) {
 				ZIndex: 2,
 				Parent: f,
 			},
-			isNew ? Strokes.Gain : role.stroke,
+			glow,
 		);
-		b.lines.push(new RichLine(l, `[${esc(text)}]`));
+		const shown = `[${esc(text)}]`;
+		b.lines.push(new RichLine(l, isNew ? glowText(Glows.Green, shown) : shown, glow));
 	};
 	field(n.from, false);
 	const chev = frame({ Size: UDim2.fromOffset(78, 34), LayoutOrder: b.next(), Parent: b.body });
@@ -233,7 +236,7 @@ export function levelUpLines(count: number): string[] {
 	const out: string[] = [];
 	const k = math.min(count, 4);
 	for (let i = 0; i < k; i++) out.push(Strings.LevelUp.line);
-	if (count > 4) out[3] += ` <font color="${Hex.Gain}">×${count - 3}</font>`;
+	if (count > 4) out[3] += ` ${glowText(Glows.Green, `×${count - 3}`)}`;
 	return out;
 }
 

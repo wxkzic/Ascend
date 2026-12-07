@@ -63,7 +63,7 @@ Horizontal stretch zones also exist (bars, back glass, panel, border) so wider w
 
 ### Text
 - Font: Roblox **Montserrat** family, `Font.new("rbxasset://fonts/families/Montserrat.json", weight)`.
-- Glow: `UIStroke` (ApplyStrokeMode Contextual, LineJoinMode Round) — colour GlowCyan.
+- Glow (fakes the mockup's blurred text-shadow): RichText labels get a rich-text `<stroke>` around the whole text; plain labels (title, buttons, badge) a `UIStroke` (Contextual, Round). Values in Theme `Glows`.
 - Title RGB fringe: two copies behind the title, offset −1 / +1 px, FringeRed / FringeCyan, TextTransparency 0.5 / 0.45 (±2 px during a glitch).
 - Tracking: Roblox has none. For titles insert U+2009 (thin space, 0.125 em in Montserrat) between letters.
 - RichText colours: `<font color="#FF3D5E">` danger, `<font color="#3DFF7A">` gain. Numbers that tick (countdown) use `<font face="RobotoMono">` so they don't jitter.
@@ -87,7 +87,7 @@ Colours
 | Glyph | #A8ECFF | decode scramble glyphs |
 | Readout | #96D7FF | small HUD-like labels |
 
-Text stroke: Title thickness 1.5, transparency 0.55. Body/buttons thickness 1, transparency 0.65. Gain/Danger text: stroke in the same colour, transparency 0.6.
+Text glow (Theme `Glows`): Title GlowCyan thickness 1, transparency 0.82. Body/buttons GlowCyan thickness 1, transparency 0.9. Coloured words (`red()` / `green()` in Strings.ts): `<stroke>` in the word's own colour, thickness 2, transparency 0.75, replacing the cyan glow (no blue outline on coloured text).
 
 Fonts (weight, size)
 | Role | Weight | Size | Notes |

@@ -26,6 +26,8 @@ let menuHost: MenuHost | undefined;
 let menuFolded = false;
 let clickConn: RBXScriptConnection | undefined;
 let debugOn = false;
+/** Fires when the last notification has closed and nothing is waiting. */
+const idleEvent = new Instance("BindableEvent");
 
 const fmt = (t: number) => string.format("%.2f", t);
 const timerText = (seconds: number) => fill(Strings.Common.seconds, { s: fmt(seconds) });
@@ -141,6 +143,7 @@ function resolve(n: NotificationState, choice: NotifyChoice) {
 		}
 		active = undefined;
 		Screen.setDim(false);
+		idleEvent.Fire();
 		if (menuFolded) {
 			menuFolded = false;
 			menuHost?.restore();
@@ -220,4 +223,6 @@ export const SystemWindow = {
 	isDebug: () => debugOn,
 	/** Open notification + waiting ones. */
 	pending: () => queue.size() + (active ? 1 : 0),
+	/** Fires once the screen is clear: last window closed, queue empty. */
+	idle: idleEvent.Event as RBXScriptSignal<() => void>,
 };

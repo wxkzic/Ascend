@@ -4,11 +4,17 @@
 // How to edit:
 //  - Change only the words inside the quotes. Keep the names on the left (e.g. `title:`) as they are.
 //  - {n}, {s} and [timer] are filled in by the game (a number, the seconds left). Keep them where the value should go.
-//  - Rich text tags are allowed: <b>bold</b>, <i>italic</i>, <u>underline</u>,
-//    <font color="${Hex.Danger}">red</font> (Hex.Danger = danger red, Hex.Gain = gain green).
+//  - Rich text tags are allowed: <b>bold</b>, <i>italic</i>, <u>underline</u>.
+//  - Coloured, glowing words: ${red("word")} (danger red) or ${green("word")} (gain green).
+//    Change only the words inside the quotes; the colour and glow come from Theme (Glows.Red / Glows.Green).
 //  - Keep new text about as long as the old text so it fits the same window and button sizes.
 //  - No exact Solo Leveling names or lines (see CLAUDE.md). Genre words are fine.
-import { Hex } from "./Theme";
+import { glowText, Glows } from "./Theme";
+
+/** Danger-red word with a red glow (Theme Glows.Red). */
+const red = (text: string) => glowText(Glows.Red, text);
+/** Gain-green word with a green glow (Theme Glows.Green). */
+const green = (text: string) => glowText(Glows.Green, text);
 
 export const Strings = {
 	/** Shared by every System window. */
@@ -32,12 +38,26 @@ export const Strings = {
 		goalHeading: "<u>GOAL</u>",
 	},
 
-	/** Test notifications fired by /sysui (Studio only). */
+	/** Showcase panel buttons (live game, only while SHOWCASE_ENABLED). One per /sysui preset. */
+	Showcase: {
+		prompt: "Prompt",
+		info: "Info",
+		class: "Class change",
+		quest: "Quest",
+		rewards: "Rewards",
+		rewards7: "Rewards (7 rows)",
+		levelup: "Level up",
+		level3: "Level up x3",
+		chain: "Chain (3)",
+		all: "Play all",
+	},
+
+	/** Test notifications fired by /sysui and the showcase panel. */
 	Test: {
 		prompt: {
 			lines: [
 				"You have been registered as a Player.",
-				`The offer expires in <font color="${Hex.Danger}">[timer]</font>.`,
+				`The offer expires in ${red("[timer]")}.`,
 				"Will you accept?",
 			],
 		},
@@ -53,7 +73,7 @@ export const Strings = {
 			title: "Quest info",
 			sub: "[Daily Quest issued: <b><i>Gate Patrol</i></b>]",
 			goals: ["Defeat gate monsters", "Clear an E-rank gate", "Collect mana crystals"],
-			warn: `WARNING: Finish your daily quests before reset, or face a <font color="${Hex.Danger}">penalty</font>.`,
+			warn: `WARNING: Finish your daily quests before reset, or face a ${red("penalty")}.`,
 		},
 		rewards: {
 			title: "Quest rewards",

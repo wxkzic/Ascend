@@ -59,9 +59,10 @@ export interface BarParts {
 	readonly height: number;
 	readonly tipL: ImageLabel;
 	readonly tipR: ImageLabel;
-	/** Measured bright-line row of each half, in design px from its image top. */
-	readonly lineL: number;
-	readonly lineR: number;
+	/** Measured bright-line row (centre of the line band), in design px from the image top. Same for both halves. */
+	readonly line: number;
+	/** `line` snapped to whole design px: how far both halves are lifted so the line sits on the row. */
+	readonly lift: number;
 }
 
 export interface GlitchSlice {
@@ -117,8 +118,14 @@ function buildArt(parent: Instance, zGlass: number, zBorder: number): PanelArt {
 /** Measured line row in design px. */
 const lineOf = (a: typeof S.BarTopL) => (a.lineY ?? a.px.Y / 2) / a.scale;
 
-/** The row is a zero-height frame ON the bar line; each half is shifted up by its own measured line. */
+/**
+ * The row is a zero-height frame ON the bar line. Both halves (and so every cap / centre strip in them)
+ * are lifted by ONE shared whole-pixel value, so they get identical Y values and can't round apart.
+ */
 function buildBar(parent: Instance, left: typeof S.BarTopL, right: typeof S.BarTopL): BarParts {
+	const line = lineOf(left);
+	if (math.abs(line - lineOf(right)) > 0.01)
+		warn(`[SystemUI] bar halves disagree on lineY (${left.lineY} vs ${right.lineY}); re-run tools/measure-art.py`);
 	const row = frame({ AnchorPoint: new Vector2(0.5, 0), ZIndex: 2, Parent: parent });
 	const clipL = frame({
 		AnchorPoint: new Vector2(1, 0),
@@ -156,9 +163,9 @@ function buildBar(parent: Instance, left: typeof S.BarTopL, right: typeof S.BarT
 		imageR,
 		tipL: tip(),
 		tipR: tip(),
-		lineL: lineOf(left),
-		lineR: lineOf(right),
-		height: math.max(left.px.Y / left.scale, right.px.Y / right.scale),
+		line,
+		lift: math.round(line),
+		height: math.round(math.max(left.px.Y / left.scale, right.px.Y / right.scale)),
 	};
 }
 

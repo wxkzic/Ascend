@@ -5,7 +5,7 @@ For every Shared_* PNG prints:
   any       bounding box of pixels with alpha > 8   (everything, faint glow included)
   body      bounding box of pixels with alpha >= THRESH (default 9, i.e. alpha > 8) -> Assets.ts body
   solid     side slabs only: bounding box of alpha >= 128 -> Assets.ts solid
-  lineY     bars only: the row with the highest summed luminance*alpha (the bright line)
+  lineY     bars only: centre of the bright line band (most common near-white run per column)
 Usage: python tools/measure-art.py [art_dir] [--thresh 9]
 """
 import json, os, struct, sys, zlib
@@ -78,6 +78,28 @@ def interior(px, box, inset=0.2):
     return {"box": [ix0, iy0, ix1, iy1], "alpha": asum / n, "solid": solid / n, "empty": empty / n,
             "rgb": [round(c / asum) if asum else 0 for c in rgb], "profile": profile}
 
+def line_row(px, w, h):
+    """Bars: the bright line is a flat near-white band several rows tall, with decorations above and
+    below in places (a single brightest row is arbitrary and differs between halves by 1-2 px).
+    Per column, take the longest run of rows within 97% of the column's peak; the line band is the
+    most common run over all columns with a strong peak. Returns (band centre, [top row, bottom row])."""
+    from collections import Counter
+    bands = Counter()
+    for x in range(w):
+        col = [(px[y][x][0] + px[y][x][1] + px[y][x][2]) / 3 * px[y][x][3] / 255 for y in range(h)]
+        peak = max(col)
+        if peak < 200: continue
+        best, y = None, 0
+        while y < h:
+            if col[y] >= 0.97 * peak:
+                y0 = y
+                while y < h - 1 and col[y + 1] >= 0.97 * peak: y += 1
+                if best is None or y - y0 > best[1] - best[0]: best = (y0, y)
+            y += 1
+        bands[best] += 1
+    (y0, y1), _ = bands.most_common(1)[0]
+    return (y0 + y1) / 2, [y0, y1]
+
 def main():
     args = sys.argv[1:]
     thresh = 9
@@ -92,8 +114,7 @@ def main():
              "any": bbox(px, w, h, lambda p: p[3] > 8),
              "body": bbox(px, w, h, lambda p: p[3] >= thresh)}
         if name.startswith("Shared_Bar"):
-            sums = [sum((p[0] + p[1] + p[2]) / 3 * p[3] / 255 for p in px[y]) for y in range(h)]
-            r["lineY"] = max(range(h), key=lambda y: sums[y])
+            r["lineY"], r["lineBand"] = line_row(px, w, h)
         if name.startswith("Shared_Side"):
             # Solid slab (alpha >= 128): what the eye reads as the slab; layout places slabs by it.
             r["solid"] = bbox(px, w, h, lambda p: p[3] >= 128)
@@ -108,7 +129,7 @@ def main():
                   f"mean RGB (alpha-weighted) {i['rgb']}")
             print(f"{'':<20} mid-row alpha profile (x: alpha): {i['profile']}")
         print(f"{name[:-4]:<20} size {w}x{h}  any {r['any']}  body(a>={thresh}) {r['body']}" +
-              (f"  lineY {r['lineY']}" if "lineY" in r else ""))
+              (f"  lineY {r['lineY']} (band {r['lineBand']})" if "lineY" in r else ""))
     print(json.dumps(out))
 
 main()

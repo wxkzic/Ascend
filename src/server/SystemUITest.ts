@@ -1,10 +1,12 @@
 // src/server/SystemUITest.ts
 // Studio-only chat command to fire every notification kind through the real remotes.
+// The presets are also played by the showcase panel (see Showcase.ts) through `playPreset`.
 //   /sysui prompt | info | class | quest | rewards | rewards7 | levelup | level3 | chain | all
 //   /sysui fx full | reduced | off
 //   /sysui debug [on | off]   layout overlay: target bar lines + layer outlines
 import { Players, RunService, TextChatService } from "@rbxts/services";
 import { getSystemRemotes } from "shared/Remotes";
+import { SHOWCASE_COMMANDS, ShowcaseCommand } from "shared/Config";
 import { Strings } from "shared/UI/Strings";
 import type { NotifyData } from "shared/UI/SystemWindow/Types";
 import { levelUpPlayer, notifyPlayer } from "./SystemNotifications";
@@ -74,8 +76,8 @@ const PRESETS: Record<string, NotifyData> = {
 	},
 };
 
-function run(player: Player, args: string[]) {
-	const cmd = args[0] ?? "";
+/** Play one showcase preset for `player`. Same code path as `/sysui <cmd>`. */
+export function playPreset(player: Player, cmd: ShowcaseCommand): void {
 	const preset = PRESETS[cmd];
 	if (preset) {
 		notifyPlayer(player, preset);
@@ -90,6 +92,15 @@ function run(player: Player, args: string[]) {
 	} else if (cmd === "all") {
 		for (const name of ["prompt", "info", "class", "quest", "rewards"]) notifyPlayer(player, PRESETS[name]);
 		levelUpPlayer(player);
+	}
+}
+
+const isPreset = (cmd: string): cmd is ShowcaseCommand => SHOWCASE_COMMANDS.includes(cmd as ShowcaseCommand);
+
+function run(player: Player, args: string[]) {
+	const cmd = args[0] ?? "";
+	if (isPreset(cmd)) {
+		playPreset(player, cmd);
 	} else if (cmd === "debug") {
 		getSystemRemotes().debug?.FireClient(player, "debug", args[1] ?? "toggle");
 	} else if (cmd === "fx") {

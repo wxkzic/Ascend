@@ -1,0 +1,93 @@
+// src/client/ShowcasePanel.ts
+// Showcase panel: plain Roblox-style buttons (bottom-right) that play each /sysui preset in the live game.
+// Hidden while a showcase plays so it stays out of recordings; back once the screen is clear.
+// Off unless SHOWCASE_ENABLED (the server checks the flag too).
+import { Players } from "@rbxts/services";
+import { SHOWCASE_COMMANDS, SHOWCASE_ENABLED, ShowcaseCommand } from "shared/Config";
+import { getSystemRemotes } from "shared/Remotes";
+import { make } from "shared/UI/Builder";
+import { Strings } from "shared/UI/Strings";
+import { SystemWindow } from "shared/UI/SystemWindow";
+
+/** Bring the panel back if no window has appeared this long after a click (request lost). */
+const START_TIMEOUT = 5;
+const BUTTON_W = 150;
+const BUTTON_H = 28;
+
+interface PanelState {
+	gui: ScreenGui;
+	playing: boolean;
+	idleConn?: RBXScriptConnection;
+}
+
+function finish(state: PanelState) {
+	if (!state.playing) return;
+	state.playing = false;
+	state.idleConn?.Disconnect();
+	state.idleConn = undefined;
+	state.gui.Enabled = true;
+}
+
+function play(state: PanelState, remote: RemoteEvent, cmd: ShowcaseCommand) {
+	// Not while our own showcase or any other notification is on screen.
+	if (state.playing || SystemWindow.pending() > 0) return;
+	state.playing = true;
+	state.gui.Enabled = false;
+	state.idleConn = SystemWindow.idle.Connect(() => finish(state));
+	remote.FireServer(cmd);
+	task.delay(START_TIMEOUT, () => {
+		if (state.playing && SystemWindow.pending() === 0) {
+			warn(`[SystemUI/showcase] no window appeared for "${cmd}"; showing the panel again`);
+			finish(state);
+		}
+	});
+}
+
+export function startShowcasePanel(): void {
+	if (!SHOWCASE_ENABLED) return;
+	const remote = getSystemRemotes().showcase;
+	if (!remote) {
+		warn("[SystemUI/showcase] server showcase remote missing; panel not built");
+		return;
+	}
+	const gui = make("ScreenGui", {
+		Name: "ShowcasePanel",
+		ResetOnSpawn: false,
+		DisplayOrder: 10,
+	});
+	const state: PanelState = { gui, playing: false };
+
+	const list = make(
+		"Frame",
+		{
+			Name: "Buttons",
+			AnchorPoint: new Vector2(1, 1),
+			Position: new UDim2(1, -10, 1, -10),
+			Size: UDim2.fromOffset(BUTTON_W, 0),
+			AutomaticSize: Enum.AutomaticSize.Y,
+			BackgroundTransparency: 1,
+			Parent: gui,
+		},
+		[
+			make("UIListLayout", {
+				Padding: new UDim(0, 4),
+				SortOrder: Enum.SortOrder.LayoutOrder,
+				VerticalAlignment: Enum.VerticalAlignment.Bottom,
+			}),
+		],
+	);
+
+	SHOWCASE_COMMANDS.forEach((cmd, i) => {
+		const button = make("TextButton", {
+			Name: cmd,
+			Text: Strings.Showcase[cmd],
+			LayoutOrder: i,
+			Size: UDim2.fromOffset(BUTTON_W, BUTTON_H),
+			Parent: list,
+		});
+		button.Activated.Connect(() => play(state, remote, cmd));
+	});
+
+	gui.Parent = Players.LocalPlayer.WaitForChild("PlayerGui");
+	print("[SystemUI/showcase] panel ready");
+}

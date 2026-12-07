@@ -4,11 +4,12 @@ import { GuiService, TextService, UserInputService } from "@rbxts/services";
 import { Assets, UIImage } from "../Assets";
 import { fixedImage, frame, make, sliceImage } from "../Builder";
 import { playSound } from "../Sounds";
-import { Colors, Ease, StrokeStyle, TextRole, TextRoles, Time, tween } from "../Theme";
+import { Colors, Ease, strokeTag, TextGlow, TextRole, TextRoles, Time, tween } from "../Theme";
 
 type LabelProps = Partial<WritableInstanceProperties<TextLabel>>;
 
-export function stroke(label: TextLabel, s: StrokeStyle): UIStroke {
+/** Glow as a UIStroke, for plain (non-RichText) labels: titles, buttons, badge. */
+export function stroke(label: TextLabel, s: TextGlow): UIStroke {
 	return make("UIStroke", {
 		ApplyStrokeMode: Enum.ApplyStrokeMode.Contextual,
 		LineJoinMode: Enum.LineJoinMode.Round,
@@ -19,8 +20,21 @@ export function stroke(label: TextLabel, s: StrokeStyle): UIStroke {
 	});
 }
 
-/** Wrapped, centred RichText label sized to its text height. */
-export function label(role: TextRole, text: string, props: LabelProps = {}, strokeStyle = role.stroke): TextLabel {
+/** RichText `text` with the base glow around it (see Theme `Glows`). No glow: text unchanged. */
+export const withGlow = (glow: TextGlow | undefined, text: string) => (glow ? strokeTag(glow, text) : text);
+
+/**
+ * Wrapped, centred label sized to its text height. RichText labels (the default) carry the glow as a
+ * rich-text <stroke> around the text, so coloured words keep only their own glow; plain labels get a UIStroke.
+ * Labels whose text a RichLine sets get the glow from the RichLine instead (pass the same glow there).
+ */
+export function label(
+	role: TextRole,
+	text: string,
+	props: LabelProps = {},
+	glow: TextGlow | undefined = role.glow,
+): TextLabel {
+	const rich = props.RichText !== false;
 	const l = make("TextLabel", {
 		BackgroundTransparency: 1,
 		Size: UDim2.fromScale(1, 0),
@@ -31,10 +45,10 @@ export function label(role: TextRole, text: string, props: LabelProps = {}, stro
 		TextColor3: Colors.Text,
 		TextWrapped: true,
 		RichText: true,
-		Text: text,
+		Text: rich ? withGlow(glow, text) : text,
 		...props,
 	});
-	stroke(l, strokeStyle);
+	if (!rich && glow) stroke(l, glow);
 	return l;
 }
 
@@ -122,7 +136,7 @@ export function titleBox(): TitleBox {
 			ZIndex: z,
 			Parent: box,
 		});
-		if (withStroke) stroke(l, role.stroke);
+		if (withStroke) stroke(l, role.glow);
 		return l;
 	};
 	const red = make1(Colors.FringeRed, 0.5, 1, false);

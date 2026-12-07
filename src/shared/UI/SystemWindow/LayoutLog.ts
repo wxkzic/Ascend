@@ -45,10 +45,10 @@ export function logLayout(p: WindowParts, pw: number, ph: number, scale: number)
 	const slabR = visible(p.sideR, S.SideR);
 	const topRow = box(p.barTop.row).y0;
 	const bottomRow = box(p.barBottom.row).y0;
-	const clipTopL = box(p.barTop.clipL).y0 + p.barTop.lineL;
-	const clipTopR = box(p.barTop.clipR).y0 + p.barTop.lineR;
-	const clipBotL = box(p.barBottom.clipL).y0 + p.barBottom.lineL;
-	const clipBotR = box(p.barBottom.clipR).y0 + p.barBottom.lineR;
+	const clipTopL = box(p.barTop.clipL).y0 + p.barTop.line;
+	const clipTopR = box(p.barTop.clipR).y0 + p.barTop.line;
+	const clipBotL = box(p.barBottom.clipL).y0 + p.barBottom.line;
+	const clipBotR = box(p.barBottom.clipR).y0 + p.barBottom.line;
 
 	print(
 		[
@@ -69,41 +69,58 @@ export function logLayout(p: WindowParts, pw: number, ph: number, scale: number)
 const f2 = (n: number) => string.format("%.2f", n);
 
 /**
- * Live check of what Roblox draws for the bars: every strip's real AbsolutePosition/AbsoluteSize
- * (design px), ScaleType, ImageRect, AnchorPoint, and parent offsets, next to what the layout assumes.
- * Strips are Stretch with an explicit ImageRect, so drawn texture scale = AbsoluteSize / ImageRectSize.
+ * Live check of what Roblox draws for the bars: every segment (CapL / Centre / CapR of each half) with
+ * its raw AbsolutePosition.Y in SCREEN px + the line row inside it (screen px) = the screen row its line
+ * lands on. All segments of a bar must print the same row; any other row is flagged.
+ * Also: design-px box, ScaleType, ImageRect and vertical scale (must be 1.00: bars never stretch vertically).
  */
 export function logBarsLive(p: WindowParts, scale: number): void {
 	const origin = p.root.AbsolutePosition;
 	const rel = (g: GuiObject) => g.AbsolutePosition.sub(origin).div(scale);
-	const out: string[] = [`[SystemUI] bars live (design px, window box origin)`];
+	const out: string[] = [`[SystemUI] bars live (segment line rows in screen px; boxes in design px from window box)`];
 	for (const [name, bar, imgs] of [
 		["top", p.barTop, [S.BarTopL, S.BarTopR]],
 		["bottom", p.barBottom, [S.BarBottomL, S.BarBottomR]],
 	] as [string, BarParts, UIImage[]][]) {
+		const rowY = bar.row.AbsolutePosition.Y;
 		out.push(
-			`  ${name} row y ${f1(rel(bar.row).Y)} (Position ${tostring(bar.row.Position)}, Anchor ${tostring(bar.row.AnchorPoint)})`,
+			`  ${name}: row screen y ${f2(rowY)} · line row ${f2(bar.line)} design px (lift ${bar.lift}) · Position ${tostring(bar.row.Position)}`,
 		);
-		for (const [side, half, clip, line, a] of [
-			["L", bar.imageL, bar.clipL, bar.lineL, imgs[0]],
-			["R", bar.imageR, bar.clipR, bar.lineR, imgs[1]],
-		] as [string, HSlice, Frame, number, UIImage][]) {
-			const hp = rel(half.frame);
-			const hs = half.frame.AbsoluteSize.div(scale);
-			const assumedH = a.px.Y / a.scale;
-			out.push(
-				`    half ${side}: clip y ${f1(rel(clip).Y)} (Position ${tostring(clip.Position)}, Anchor ${tostring(clip.AnchorPoint)}, ClipsDescendants ${clip.ClipsDescendants}) · frame (${f1(hp.X)}, ${f1(hp.Y)}) ${f1(hs.X)}×${f1(hs.Y)}, assumed height ${f1(assumedH)} · drawn line y ${f1(hp.Y + (line * hs.Y) / assumedH)}`,
+		const rows: number[] = [];
+		const lines: string[] = [];
+		for (const [side, half, clip, a] of [
+			["L", bar.imageL, bar.clipL, imgs[0]],
+			["R", bar.imageR, bar.clipR, imgs[1]],
+		] as [string, HSlice, Frame, UIImage][]) {
+			lines.push(
+				`    half ${side}: clip ${tostring(clip.Position)} · frame screen y ${f2(half.frame.AbsolutePosition.Y)}`,
 			);
+			const lineY = a.lineY ?? a.px.Y / 2;
 			for (const s of half.strips) {
+				const absY = s.AbsolutePosition.Y;
+				const lineRow = (lineY / a.px.Y) * s.AbsoluteSize.Y;
+				const at = absY + lineRow;
+				rows.push(at);
 				const sp = rel(s);
 				const ss = s.AbsoluteSize.div(scale);
 				const vScale = s.ImageRectSize.Y > 0 ? ss.Y / (s.ImageRectSize.Y / a.scale) : 0;
 				const flag = math.abs(vScale - 1) > 0.01 ? "  <-- STRETCHED VERTICALLY" : "";
-				out.push(
-					`      ${s.Name}: (${f1(sp.X)}, ${f1(sp.Y)}) ${f1(ss.X)}×${f1(ss.Y)} · ${s.ScaleType.Name} · rect ${tostring(s.ImageRectOffset)} + ${tostring(s.ImageRectSize)} · Anchor ${tostring(s.AnchorPoint)} · vertical scale ${f2(vScale)}${flag}`,
+				lines.push(
+					`      ${side}.${s.Name}: AbsolutePosition.Y ${f2(absY)} + line row ${f2(lineRow)} = ${f2(at)} · box (${f1(sp.X)}, ${f1(sp.Y)}) ${f1(ss.X)}×${f1(ss.Y)} · ${s.ScaleType.Name} · rect ${tostring(s.ImageRectOffset)} + ${tostring(s.ImageRectSize)} · vertical scale ${f2(vScale)}${flag}`,
 				);
 			}
 		}
+		let lo = math.huge;
+		let hi = -math.huge;
+		for (const r of rows) {
+			lo = math.min(lo, r);
+			hi = math.max(hi, r);
+		}
+		const ok = hi - lo < 0.01;
+		for (const l of lines) out.push(l);
+		out.push(
+			`    => ${ok ? "OK" : "MISMATCH"}: segment lines span ${f2(lo)}–${f2(hi)} (${f2(hi - lo)} px)${ok ? "" : "  <-- STEP"}`,
+		);
 	}
 	print(out.join("\n"));
 }

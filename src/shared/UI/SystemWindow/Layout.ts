@@ -85,6 +85,9 @@ function layoutArt(a: PanelArt, pw: number, ph: number) {
 /** Window size for a panel size. */
 export const windowSize = (pw: number, ph: number) => new Vector2(pw + 126, ph + 84);
 
+/** Width of one bar half (W/2 + 62), whole design px. */
+const barHalf = (W: number) => math.round(W / 2 + 62);
+
 /** Open-sequence progress. barX: bars drawn out (0 = point, 1 = full width). sep: bars split / body revealed. */
 export interface Motion {
 	barX: number;
@@ -106,14 +109,16 @@ export function barLineY(isTop: boolean, pw: number, ph: number, sep: number): n
 export function layoutMotion(p: WindowParts, pw: number, ph: number, m: Motion): void {
 	const { X: W, Y: H } = windowSize(pw, ph);
 	p.bodyClip.Size = UDim2.fromOffset(W + BODY_CLIP_MARGIN.X, (H + BODY_CLIP_MARGIN.Y) * m.sep);
-	const half = W / 2 + 62;
+	const half = barHalf(W);
 	for (const [bar, isTop] of [
 		[p.barTop, true],
 		[p.barBottom, false],
 	] as [BarParts, boolean][]) {
-		bar.row.Position = new UDim2(0.5, 0, 0, barLineY(isTop, pw, ph, m.sep));
-		bar.clipL.Size = UDim2.fromOffset(half * m.barX, bar.height);
-		bar.clipR.Size = UDim2.fromOffset(half * m.barX, bar.height);
+		// Whole design px so the row and both clips can't land on different sub-pixel rows.
+		bar.row.Position = new UDim2(0.5, 0, 0, math.round(barLineY(isTop, pw, ph, m.sep)));
+		const w = math.round(half * m.barX);
+		bar.clipL.Size = UDim2.fromOffset(w, bar.height);
+		bar.clipR.Size = UDim2.fromOffset(w, bar.height);
 	}
 }
 
@@ -147,12 +152,12 @@ export function layoutLayers(p: WindowParts, pw: number, ph: number, m: Motion):
 	for (const s of p.slices) layoutArt(s.art, pw, ph);
 	for (const tint of p.tints) tint.Size = UDim2.fromScale(1, 1);
 
-	const half = W / 2 + 62;
+	const half = barHalf(W);
 	for (const bar of [p.barTop, p.barBottom]) {
-		bar.row.Size = UDim2.fromOffset(W + 124, 0);
-		// Each half is lifted by its own measured line so both lines land exactly on the row.
-		bar.clipL.Position = new UDim2(0.5, 0, 0, -bar.lineL);
-		bar.clipR.Position = new UDim2(0.5, 0, 0, -bar.lineR);
+		bar.row.Size = UDim2.fromOffset(half * 2, 0);
+		// Both halves lifted by the same whole-pixel line row, so every segment lands on the row together.
+		bar.clipL.Position = new UDim2(0.5, 0, 0, -bar.lift);
+		bar.clipR.Position = new UDim2(0.5, 0, 0, -bar.lift);
 		bar.imageL.frame.Size = UDim2.fromOffset(half, bar.height);
 		bar.imageR.frame.Size = UDim2.fromOffset(half, bar.height);
 	}

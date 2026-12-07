@@ -54,3 +54,6 @@ If a PNG's colours or opacity don't match the mockup, report it instead of corre
 - [ ] Status
 - [ ] Inventory / Equipment
 - [ ] Skill Tree
+
+## Before going public
+- [ ] Set SHOWCASE_ENABLED to false (or add an allowlist) before the game is opened to other players. (`src/shared/Config.ts`)

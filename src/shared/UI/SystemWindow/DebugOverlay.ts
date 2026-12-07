@@ -58,8 +58,8 @@ export class DebugOverlay {
 		this.items.push(outline(p.group, YELLOW), outline(p.art.glass, YELLOW), outline(p.art.border, YELLOW));
 		for (const bar of [p.barTop, p.barBottom]) {
 			for (const [half, lineY] of [
-				[bar.imageL, bar.lineL],
-				[bar.imageR, bar.lineR],
+				[bar.imageL, bar.line],
+				[bar.imageR, bar.line],
 			] as const) {
 				this.items.push(outline(half.frame, YELLOW));
 				this.items.push(

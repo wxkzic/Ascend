@@ -1,7 +1,7 @@
 // src/shared/UI/SystemWindow/RichLine.ts
 // A RichText label split into tags / visible characters so it can be typed out, decoded and carry a countdown.
 // The full text is always laid out (MaxVisibleGraphemes hides the rest), so typing never reflows the window.
-import { GLYPHS, Hex } from "../Theme";
+import { GLYPHS, Hex, strokeTag, TextGlow } from "../Theme";
 
 type Token =
 	| { readonly kind: "tag"; readonly text: string }
@@ -61,9 +61,11 @@ export class RichLine {
 	private timerText = "";
 	private timerDim = false;
 
+	/** `glow`: base glow wrapped around the whole line (coloured words inside carry their own). */
 	constructor(
 		readonly label: TextLabel,
 		source: string,
+		private readonly glow?: TextGlow,
 	) {
 		this.tokens = tokenize(source);
 		let units = 0;
@@ -128,7 +130,8 @@ export class RichLine {
 				if (unit >= this.shown) visible = false;
 			}
 		}
-		this.label.Text = parts.join("");
+		const text = parts.join("");
+		this.label.Text = this.glow ? strokeTag(this.glow, text) : text;
 		this.label.MaxVisibleGraphemes = this.shown >= this.units ? -1 : this.shown <= 0 ? 0 : graphemes;
 	}
 }
