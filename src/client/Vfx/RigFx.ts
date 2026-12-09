@@ -7,6 +7,7 @@ import { Rig } from "../Anim/Rig";
 import { Weapon } from "../Anim/Weapon";
 import { bling, charge, groundBurst, slashFx, splash, thrustStreak } from "./Combat";
 import { groundUnder } from "./Kit";
+import { ShadowStepFx } from "./ShadowStepFx";
 import { dashBurst, RigWind } from "./Wind";
 
 /** Landing harder than this (studs/s down) kicks up dust. */
@@ -14,6 +15,7 @@ const HARD_LANDING = 38;
 
 export class RigFx {
 	private readonly wind: RigWind;
+	private readonly skill: ShadowStepFx;
 	private hitIndex = 0;
 	private wasGrounded = true;
 	/** Set when an air slam starts; the landing burst plays on the next touchdown. */
@@ -24,14 +26,16 @@ export class RigFx {
 		private readonly weapon: Weapon,
 	) {
 		this.wind = new RigWind(rig.model);
+		this.skill = new ShadowStepFx(rig, weapon, this.wind);
 	}
 
 	private ground(): Vector3 {
 		return groundUnder(this.rig.root, this.rig.humanoid.HipHeight);
 	}
 
-	onStart(id: ActionId) {
+	onStart(id: ActionId, target?: Model) {
 		this.hitIndex = 0;
+		this.skill.start(id === "ShadowStep" ? target : undefined);
 		const root = this.rig.root;
 		if (id === "Dash" || id === "Backstep") {
 			const look = root.CFrame.LookVector;
@@ -54,6 +58,10 @@ export class RigFx {
 	}
 
 	onEvent(id: ActionId, event: ClipEventName) {
+		if (id === "ShadowStep") {
+			this.skill.onEvent(event);
+			return;
+		}
 		if (event === "hit") {
 			const root = this.rig.root.CFrame;
 			const tip = this.weapon.tipPosition();
@@ -114,6 +122,7 @@ export class RigFx {
 	}
 
 	destroy() {
+		this.skill.cleanup();
 		this.wind.destroy();
 	}
 }

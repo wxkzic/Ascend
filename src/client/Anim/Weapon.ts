@@ -192,6 +192,14 @@ export class Weapon {
 		return tip?.IsA("Attachment") ? tip.WorldPosition : undefined;
 	}
 
+	/** Hides the dagger in the hand (while a thrown copy is in flight). Local only. */
+	setVisible(visible: boolean) {
+		for (const d of this.model.GetDescendants()) {
+			if (d.IsA("BasePart")) d.LocalTransparencyModifier = visible ? 0 : 1;
+		}
+		if (!visible) this.setTrail(false);
+	}
+
 	setTrail(on: boolean) {
 		if (this.trail) this.trail.Enabled = on;
 	}

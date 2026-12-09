@@ -91,4 +91,16 @@ export const SHAPES: Partial<Record<ActionId, SlashShape[]>> = {
 			heavy: true,
 		},
 	],
+	// Shadow Step: a wide horizontal cut behind the target, then a big rising cut.
+	ShadowStep: [
+		{ center: new Vector3(0, 0.5, -1.2), normal: tilt(UP, FWD, -16), bulge: FWD, size: 13, sweep: 1 },
+		{
+			center: new Vector3(0.4, 0.9, -1.2),
+			normal: new Vector3(0.82, 0, 0.55),
+			bulge: new Vector3(0, 0.7, -1),
+			size: 14.5,
+			sweep: -1,
+			heavy: true,
+		},
+	],
 };

@@ -4,7 +4,7 @@
 // gameplay effects: damage, hitboxes and cooldowns must be validated by the
 // combat service when it is built.
 
-import { Players, StarterPlayer } from "@rbxts/services";
+import { Players, StarterPlayer, Workspace } from "@rbxts/services";
 import { Move } from "shared/Anim/Config";
 import { getAnimRemotes, isActionId } from "shared/Anim/Net";
 
@@ -36,7 +36,7 @@ function allow(player: Player): boolean {
 
 Players.PlayerRemoving.Connect((player) => buckets.delete(player));
 
-remotes.Action.OnServerEvent.Connect((player, action, direction) => {
+remotes.Action.OnServerEvent.Connect((player, action, direction, target) => {
 	if (!isActionId(action) || !allow(player)) return;
 	const humanoid = player.Character?.FindFirstChildOfClass("Humanoid");
 	if (!humanoid || humanoid.Health <= 0) return;
@@ -48,7 +48,11 @@ remotes.Action.OnServerEvent.Connect((player, action, direction) => {
 		if (flat.Magnitude > 1e-3) dir = flat.Unit;
 	}
 
+	// A skill's target is passed on only if it is a model in the world.
+	const aim =
+		typeIs(target, "Instance") && target.IsA("Model") && target.IsDescendantOf(Workspace) ? target : undefined;
+
 	for (const other of Players.GetPlayers()) {
-		if (other !== player) remotes.Action.FireClient(other, player, action, dir);
+		if (other !== player) remotes.Action.FireClient(other, player, action, dir, aim);
 	}
 });

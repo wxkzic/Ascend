@@ -43,3 +43,30 @@ export const Combo = {
 	/** Rush needs at least this much speed (studs/s) when M1 is pressed. */
 	RushMinSpeed: 22,
 };
+
+/**
+ * Shadow Step skill: throw the dagger at a mob, blink behind it, two cuts, hop
+ * back. Times are seconds into the ShadowStep clip; the server uses the same
+ * times to apply damage, so keep clip and server in step by editing them here.
+ */
+export const ShadowStep = {
+	Range: 42,
+	Cooldown: 8,
+	/** Studs behind the target where you reappear. */
+	Behind: 3.4,
+	/** Damage per hit (hit1, hit2). Applied by the server to non-player humanoids only. */
+	Damage: [12, 26],
+	Times: {
+		throw: 0.24,
+		/** Dagger flight time from hand to target. */
+		flight: 0.14,
+		vanish: 0.36,
+		blink: 0.4,
+		appear: 0.42,
+		hit1: 0.56,
+		hit2: 0.72,
+		retreat: 0.86,
+	},
+	/** Burst away from the target after the second cut (studs/s at start). */
+	RetreatSpeed: 74,
+};

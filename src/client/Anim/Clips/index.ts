@@ -4,6 +4,7 @@ import { CrossCut, Flurry } from "./Branches";
 import { Heavy, Slash1, Slash2, Slash3, Slash4 } from "./Dagger";
 import { Backstep, Dash } from "./Movement";
 import { AirSlam, Rush } from "./Situational";
+import { ShadowStepClip } from "./Skills";
 
 export const Clips: Record<ActionId, Clip> = {
 	Slash1: compileClip(Slash1),
@@ -15,6 +16,7 @@ export const Clips: Record<ActionId, Clip> = {
 	CrossCut: compileClip(CrossCut),
 	Rush: compileClip(Rush),
 	AirSlam: compileClip(AirSlam),
+	ShadowStep: compileClip(ShadowStepClip),
 	Dash: compileClip(Dash),
 	Backstep: compileClip(Backstep),
 };

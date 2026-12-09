@@ -100,6 +100,20 @@ export function flash() {
 	}
 }
 
+const DENY_COLOR = Color3.fromRGB(120, 110, 140);
+
+/** Grey blink and a small shake: nothing to use a skill on (or it is cooling down). */
+export function deny() {
+	for (const t of [...arms, dot]) {
+		t.BackgroundColor3 = DENY_COLOR;
+		TweenService.Create(t, FLASH, { BackgroundColor3: COLOR }).Play();
+	}
+	const nudge = new TweenInfo(0.05, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 2, true);
+	root.Position = UDim2.fromScale(0.5, 0.5).add(UDim2.fromOffset(-3, 0));
+	TweenService.Create(root, nudge, { Position: UDim2.fromScale(0.5, 0.5).add(UDim2.fromOffset(3, 0)) }).Play();
+	task.delay(0.22, () => (root.Position = UDim2.fromScale(0.5, 0.5)));
+}
+
 export function setCrosshairVisible(visible: boolean) {
 	gui.Enabled = visible;
 }

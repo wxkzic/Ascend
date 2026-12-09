@@ -53,6 +53,8 @@ export class CharacterAnimator {
 	private readonly last = new Map<JointName, JointPose>();
 	private action?: ActiveAction;
 	private combatTimer = 0;
+	/** os.clock() until which the current action is frozen (hit-stop). */
+	private stopUntil = 0;
 	private readonly unsilence: () => void;
 	private readonly fx: RigFx;
 	onEvent?: ActionEventHandler;
@@ -70,12 +72,19 @@ export class CharacterAnimator {
 		this.fx = new RigFx(rig, this.weapon);
 	}
 
-	play(id: ActionId) {
+	/** Plays an action. target: the model a skill is aimed at (Shadow Step). */
+	play(id: ActionId, target?: Model) {
 		const previous = this.action;
 		if (previous) this.weapon.setTrail(false);
 		this.action = { id, clip: Clips[id], time: 0, nextEvent: 0, from: table.clone(this.last) };
 		this.combatTimer = COMBAT_LINGER;
-		this.fx.onStart(id);
+		this.stopUntil = 0;
+		this.fx.onStart(id, target);
+	}
+
+	/** Freezes the current action's clock for a moment (hit-stop). */
+	hitstop(seconds: number) {
+		this.stopUntil = os.clock() + seconds;
 	}
 
 	current(): ActionId | undefined {
@@ -130,7 +139,7 @@ export class CharacterAnimator {
 		}
 		const action = this.action;
 		if (action) {
-			if (!frozen) action.time += dt;
+			if (!frozen && os.clock() >= this.stopUntil) action.time += dt;
 			this.fire(action);
 			const clip = action.clip;
 			if (action.time >= clip.length) {

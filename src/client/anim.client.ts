@@ -11,12 +11,12 @@ startCharacters();
 startController();
 
 const remotes = getAnimRemotes();
-remotes.Action.OnClientEvent.Connect((who: unknown, action: unknown) => {
+remotes.Action.OnClientEvent.Connect((who: unknown, action: unknown, _dir: unknown, target: unknown) => {
 	if (!typeIs(who, "Instance") || !who.IsA("Player") || !isActionId(action)) return;
 	const character = who.Character;
 	const animator = character && getAnimator(character);
 	if (!animator) return;
-	animator.play(action);
+	animator.play(action, typeIs(target, "Instance") && target.IsA("Model") ? target : undefined);
 	if (action === "Dash" || action === "Backstep") {
 		// Their movement replicates by physics; the afterimages are drawn here.
 		task.spawn(() => {

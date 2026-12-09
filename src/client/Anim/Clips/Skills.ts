@@ -1,0 +1,231 @@
+// Shadow Step: coil and throw the dagger at the target, vanish, reappear crouched
+// behind it, a spinning horizontal cut into a rising cut (hit-stop), then a
+// tucked hop back that lands in guard. Beat times come from ShadowStep.Times
+// (shared with the server's damage timing). The pose jumps between "vanish"
+// and "appear" while the body is hidden, so that cut is never seen.
+
+import { ShadowStep } from "shared/Anim/Config";
+import { ClipDef } from "../Clip";
+
+const T = ShadowStep.Times;
+
+export const ShadowStepClip: ClipDef = {
+	name: "ShadowStep",
+	length: 1.3,
+	fadeIn: 0.06,
+	fadeOut: 0.26,
+	cancelAt: 1.1,
+	snap: 1.6,
+	legsFollowMove: 0,
+	spin: { from: T.hit1 + 0.02, to: T.hit2 - 0.01, deg: 360, ease: "inOutCubic" },
+	events: [
+		{ t: T.throw - 0.02, name: "shake", value: 0.18 },
+		{ t: T.throw, name: "throw" },
+		{ t: T.vanish, name: "vanish" },
+		{ t: T.blink, name: "blink" },
+		{ t: T.appear, name: "appear" },
+		{ t: T.appear + 0.02, name: "trailOn" },
+		{ t: T.hit1, name: "hit" },
+		{ t: T.hit1, name: "shake", value: 0.35 },
+		{ t: T.hit2, name: "hit" },
+		{ t: T.hit2, name: "shake", value: 0.85 },
+		{ t: T.hit2, name: "hitstop", value: 0.09 },
+		{ t: T.retreat - 0.06, name: "trailOff" },
+		{ t: T.retreat, name: "retreat" },
+		{ t: T.retreat, name: "hop", value: 17 },
+	],
+	keys: [
+		// Coil: dagger arm drawn back over the shoulder, lead hand pointing at the target.
+		{
+			t: T.throw - 0.06,
+			ease: "outCubic",
+			pose: {
+				Root: [-4, -34, 0, 0, -0.35, 0],
+				Waist: [-2, -20, 0],
+				Neck: [6, 46, 0],
+				RightShoulder: [150, 0, 42],
+				RightElbow: [104, 0, 0],
+				RightWrist: [30, 0, 0],
+				LeftShoulder: [72, 0, -8],
+				LeftElbow: [8, 0, 0],
+				RightHip: [-10, 12, 10],
+				RightKnee: [-40, 0, 0],
+				RightAnkle: [20, -6, -6],
+				LeftHip: [40, -6, -8],
+				LeftKnee: [-50, 0, 0],
+				LeftAnkle: [12, 4, 6],
+			},
+		},
+		// Release: whip through, chest over the front knee.
+		{
+			t: T.throw + 0.02,
+			ease: "outExpo",
+			pose: {
+				Root: [-18, 30, 0, 0, -0.42, 0],
+				Waist: [-14, 24, 0],
+				Neck: [16, -46, 0],
+				RightShoulder: [72, 0, -12],
+				RightElbow: [6, 0, 0],
+				RightWrist: [-30, 0, 0],
+				LeftShoulder: [-30, 0, -40],
+				LeftElbow: [30, 0, 0],
+				RightHip: [-24, 6, 8],
+				RightKnee: [-20, 0, 0],
+				RightAnkle: [26, 0, -4],
+				LeftHip: [50, -6, -8],
+				LeftKnee: [-66, 0, 0],
+				LeftAnkle: [20, 0, 4],
+			},
+		},
+		{
+			t: T.vanish,
+			ease: "linear",
+			pose: {
+				Root: [-20, 32, 0, 0, -0.46, 0],
+				Waist: [-15, 26, 0],
+				RightShoulder: [68, 0, -14],
+				RightElbow: [10, 0, 0],
+			},
+		},
+		// Hidden: snap to a low crouch behind the target, blade back.
+		{
+			t: T.appear - 0.01,
+			ease: "linear",
+			pose: {
+				Root: [-20, -40, 0, 0, -0.8, 0],
+				Waist: [-10, -30, 0],
+				Neck: [20, 40, 0],
+				RightShoulder: [0, -40, 80],
+				RightElbow: [40, 0, 0],
+				RightWrist: [0, 0, -14],
+				LeftShoulder: [40, 0, -30],
+				LeftElbow: [70, 0, 0],
+				RightHip: [60, 10, 10],
+				RightKnee: [-110, 0, 0],
+				RightAnkle: [40, 0, -6],
+				LeftHip: [30, -10, -10],
+				LeftKnee: [-90, 0, 0],
+				LeftAnkle: [50, 0, 6],
+			},
+		},
+		{
+			t: T.hit1 - 0.07,
+			ease: "outQuad",
+			pose: {
+				Root: [-18, -44, 0, 0, -0.75, 0],
+				Waist: [-10, -34, 0],
+				RightShoulder: [0, -50, 78],
+				RightElbow: [52, 0, 0],
+			},
+		},
+		// Cut one: horizontal, right to left, rising out of the crouch into the spin.
+		{
+			t: T.hit1,
+			ease: "outQuart",
+			pose: {
+				Root: [-12, 30, 0, 0, -0.5, 0],
+				Waist: [-8, 34, 0],
+				Neck: [10, -32, 0],
+				RightShoulder: [0, 140, 86],
+				RightElbow: [18, 0, 0],
+				RightWrist: [0, 0, 18],
+				LeftShoulder: [10, 0, -50],
+				LeftElbow: [40, 0, 0],
+				RightHip: [30, 10, 10],
+				RightKnee: [-70, 0, 0],
+				RightAnkle: [30, 0, -6],
+				LeftHip: [40, -10, -10],
+				LeftKnee: [-70, 0, 0],
+				LeftAnkle: [26, 0, 6],
+			},
+		},
+		// Through the spin, blade low on the right, coiled for the rising cut.
+		{
+			t: T.hit2 - 0.05,
+			ease: "inOutQuad",
+			pose: {
+				Root: [-14, 0, 0, 0, -0.55, 0],
+				Waist: [-10, 0, 0],
+				Neck: [12, 0, 0],
+				RightShoulder: [-30, 0, 40],
+				RightElbow: [30, 0, 0],
+				RightWrist: [10, 0, 0],
+				LeftShoulder: [40, 0, -40],
+				LeftElbow: [60, 0, 0],
+			},
+		},
+		// Cut two: rising, whole body extending up.
+		{
+			t: T.hit2,
+			ease: "outExpo",
+			pose: {
+				Root: [8, -10, 0, 0, 0.12, 0],
+				Waist: [10, -10, 0],
+				Neck: [-6, 10, 0],
+				RightShoulder: [164, 0, 30],
+				RightElbow: [10, 0, 0],
+				RightWrist: [-14, 0, 0],
+				LeftShoulder: [-24, 0, -40],
+				LeftElbow: [24, 0, 0],
+				RightHip: [-10, 0, 6],
+				RightKnee: [-10, 0, 0],
+				RightAnkle: [-14, 0, 0],
+				LeftHip: [36, 0, -6],
+				LeftKnee: [-60, 0, 0],
+				LeftAnkle: [0, 0, 4],
+			},
+		},
+		{
+			t: T.retreat - 0.04,
+			ease: "outCubic",
+			pose: {
+				Root: [6, -12, 0, 0, 0.1, 0],
+				Waist: [8, -12, 0],
+				RightShoulder: [168, 0, 34],
+				RightElbow: [24, 0, 0],
+			},
+		},
+		// Hop back: leaning away, knees tucked.
+		{
+			t: T.retreat + 0.1,
+			ease: "outCubic",
+			pose: {
+				Root: [20, 0, 0, 0, 0.1, 0],
+				Waist: [10, 0, 0],
+				Neck: [-14, 0, 0],
+				RightShoulder: [40, -6, 40],
+				RightElbow: [70, 0, 0],
+				RightWrist: [10, 0, 0],
+				LeftShoulder: [50, 6, -40],
+				LeftElbow: [60, 0, 0],
+				RightHip: [50, 0, 6],
+				RightKnee: [-90, 0, 0],
+				RightAnkle: [10, 0, 0],
+				LeftHip: [20, 0, -6],
+				LeftKnee: [-60, 0, 0],
+				LeftAnkle: [0, 0, 0],
+			},
+		},
+		// Land in guard.
+		{
+			t: 1.08,
+			ease: "outCubic",
+			pose: {
+				Root: [-8, -24, 0, 0, -0.42, 0],
+				Waist: [-10, 14, 2],
+				Neck: [14, 12, 0],
+				RightShoulder: [38, -10, 22],
+				RightElbow: [78, 0, 0],
+				RightWrist: [10, 0, -12],
+				LeftShoulder: [52, 10, -18],
+				LeftElbow: [70, 0, 0],
+				RightHip: [-8, 22, 12],
+				RightKnee: [-34, 0, 0],
+				RightAnkle: [24, -10, -8],
+				LeftHip: [40, -8, -8],
+				LeftKnee: [-52, 0, 0],
+				LeftAnkle: [20, 6, 6],
+			},
+		},
+	],
+};

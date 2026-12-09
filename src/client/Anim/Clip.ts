@@ -24,7 +24,16 @@ export type ClipEventName =
 	/** Upward burst for the local player; value = studs/s. */
 	| "hop"
 	/** Camera shake on the local player; value = strength. */
-	| "shake";
+	| "shake"
+	/** Skill beats (Shadow Step): the dagger leaves the hand, the body vanishes,
+	 * moves, reappears, and the hop back starts. */
+	| "throw"
+	| "vanish"
+	| "blink"
+	| "appear"
+	| "retreat"
+	/** Freeze the action for value seconds (hit-stop) and flash the screen. */
+	| "hitstop";
 
 export interface ClipEvent {
 	t: number;

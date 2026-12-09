@@ -8,28 +8,16 @@ import { ActionId, getAnimRemotes } from "shared/Anim/Net";
 import { onAnimatorReady } from "./Characters";
 import { CharacterAnimator } from "./CharacterAnimator";
 import { AttackPicker } from "./AttackPicker";
+import { ATTACK_KEYS, DASH_KEYS, HEAVY_KEYS, LOCK_KEYS, SKILL_KEYS, WALK_KEYS } from "./Keys";
 import { Clips } from "./Clips";
 import { Ease, EaseName } from "./Ease";
 import * as Fx from "./Fx";
+import { ShadowStepSkill } from "./ShadowStepSkill";
 import { isLocked, startShiftLock, toggleLock } from "./ShiftLock";
 import * as Crosshair from "../UI/Crosshair";
 
 const player = Players.LocalPlayer;
 const remotes = getAnimRemotes();
-
-const ATTACK_KEYS = new Set<Enum.UserInputType | Enum.KeyCode>([
-	Enum.UserInputType.MouseButton1,
-	Enum.KeyCode.ButtonX,
-	Enum.KeyCode.ButtonR2,
-]);
-const HEAVY_KEYS = new Set<Enum.UserInputType | Enum.KeyCode>([
-	Enum.UserInputType.MouseButton2,
-	Enum.KeyCode.R,
-	Enum.KeyCode.ButtonY,
-]);
-const DASH_KEYS = new Set<Enum.UserInputType | Enum.KeyCode>([Enum.KeyCode.Q, Enum.KeyCode.ButtonB]);
-const LOCK_KEYS = new Set<Enum.UserInputType | Enum.KeyCode>([Enum.KeyCode.LeftControl, Enum.KeyCode.RightControl]);
-const WALK_KEYS = new Set<Enum.UserInputType | Enum.KeyCode>([Enum.KeyCode.C]);
 
 interface Burst {
 	mover: LinearVelocity;
@@ -49,6 +37,7 @@ class LocalController {
 	private sprintToggled = false;
 	private walkToggled = false;
 	private readonly picker = new AttackPicker();
+	private readonly shadowStep = new ShadowStepSkill();
 	private actionCancelAt = 0;
 	private actionEnds = 0;
 	private queued?: "light" | "heavy";
@@ -73,9 +62,14 @@ class LocalController {
 	private attach(animator: CharacterAnimator) {
 		this.animator = animator;
 		this.picker.reset();
+		this.shadowStep.reset();
 		this.queued = undefined;
 		this.endBurst();
-		animator.onEvent = (_, event, value) => {
+		animator.onEvent = (id, event, value) => {
+			if (id === "ShadowStep")
+				this.shadowStep.onEvent(animator, event, value, (dir, from, to, duration) =>
+					this.startBurst(dir, from, to, duration, false, true, "outCubic"),
+				);
 			if (event === "lunge" && value !== undefined)
 				this.startBurst(this.facing(), value, value * 0.2, 0.16, false, false, "outCubic");
 			else if (event === "hop" && value !== undefined) {
@@ -112,6 +106,7 @@ class LocalController {
 		else if (ATTACK_KEYS.has(key)) this.request("light");
 		else if (HEAVY_KEYS.has(key)) this.request("heavy");
 		else if (DASH_KEYS.has(key)) this.dash();
+		else if (SKILL_KEYS.has(key)) this.skill();
 	}
 
 	private busy(now: number) {
@@ -152,6 +147,7 @@ class LocalController {
 	private faceCamera() {
 		const a = this.alive();
 		if (!a || !isLocked() || this.burst?.afterimages || a.rig.humanoid.Sit) return;
+		if (this.shadowStep.active(os.clock())) return;
 		const look = Workspace.CurrentCamera?.CFrame.LookVector;
 		if (!look) return;
 		const flat = new Vector3(look.X, 0, look.Z);
@@ -160,10 +156,24 @@ class LocalController {
 		root.CFrame = CFrame.lookAt(root.Position, root.Position.add(flat.Unit));
 	}
 
+	private skill() {
+		const a = this.alive();
+		const now = os.clock();
+		if (!a || this.busy(now)) return;
+		const target = this.shadowStep.tryStart(a, now);
+		if (!target) {
+			Crosshair.deny();
+			return;
+		}
+		this.queued = undefined;
+		this.endBurst();
+		this.begin(a, "ShadowStep", Vector3.zero, target);
+	}
+
 	private dash() {
 		const a = this.alive();
 		const now = os.clock();
-		if (!a || now < this.dashReadyAt) return;
+		if (!a || now < this.dashReadyAt || this.shadowStep.active(now)) return;
 		const grounded = a.locomotion.isGrounded();
 		if (!grounded) {
 			if (this.airDashesLeft <= 0) return;
@@ -192,13 +202,13 @@ class LocalController {
 		Fx.fovKick(forward ? CameraConfig.DashFovKick : CameraConfig.DashFovKick * 0.5);
 	}
 
-	private begin(a: CharacterAnimator, id: ActionId, dir: Vector3) {
+	private begin(a: CharacterAnimator, id: ActionId, dir: Vector3, target?: Model) {
 		const clip = Clips[id];
 		const now = os.clock();
 		this.actionCancelAt = now + clip.cancelAt;
 		this.actionEnds = now + clip.length;
-		a.play(id);
-		remotes.Action.FireServer(id, dir);
+		a.play(id, target);
+		remotes.Action.FireServer(id, dir, target);
 	}
 
 	private startBurst(
@@ -254,8 +264,12 @@ class LocalController {
 		const sprinting = (this.sprintHeld || this.sprintToggled) && !this.walkToggled;
 		let speed = this.walkToggled ? Move.WalkSpeed : sprinting ? Move.SprintSpeed : Move.RunSpeed;
 		if (attacking) speed = Move.AttackSpeed;
+		// The skill moves the body itself; the player only gets control back at its end.
+		const casting = this.shadowStep.active(now);
+		if (casting) speed = 0;
+		this.shadowStep.update(now);
 		humanoid.WalkSpeed = speed;
-		humanoid.AutoRotate = !isLocked() && !(attacking && now < this.actionCancelAt);
+		humanoid.AutoRotate = !casting && !isLocked() && !(attacking && now < this.actionCancelAt);
 		Fx.setSprintFov(sprinting && !attacking && humanoid.MoveDirection.Magnitude > 0.1);
 
 		// Buffered input fires the moment the current action can be cancelled.

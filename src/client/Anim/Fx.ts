@@ -38,6 +38,8 @@ export function afterimage(model: Model) {
 
 let trauma = 0;
 let fovTarget = CameraConfig.BaseFov;
+/** A skill camera can hold the field of view; undefined = normal behaviour. */
+let fovOverride: number | undefined;
 const fov = new Spring(CameraConfig.BaseFov, 3.5, 0.8);
 let started = false;
 
@@ -49,6 +51,10 @@ export function setSprintFov(sprinting: boolean) {
 	fovTarget = sprinting ? CameraConfig.SprintFov : CameraConfig.BaseFov;
 }
 
+export function setFovOverride(value: number | undefined) {
+	fovOverride = value;
+}
+
 export function fovKick(degrees: number) {
 	fov.impulse(degrees * 35);
 }
@@ -57,11 +63,11 @@ export function startCameraFx() {
 	if (started) return;
 	started = true;
 	let t = 0;
-	RunService.BindToRenderStep("AscendCameraFx", Enum.RenderPriority.Camera.Value + 1, (dt) => {
+	RunService.BindToRenderStep("AscendCameraFx", Enum.RenderPriority.Camera.Value + 3, (dt) => {
 		const camera = Workspace.CurrentCamera;
 		if (!camera) return;
 		t += dt;
-		fov.target = fovTarget;
+		fov.target = fovOverride ?? fovTarget;
 		camera.FieldOfView = math.clamp(fov.step(dt), 40, 110);
 		if (trauma > 0) {
 			const k = trauma * trauma;
@@ -72,4 +78,36 @@ export function startCameraFx() {
 			trauma = math.max(0, trauma - dt * 2.2);
 		}
 	});
+}
+
+// ---- Impact frame: a split-second contrast/tint punch and blur on a big hit ----
+
+const IMPACT_OUT = new TweenInfo(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
+
+export function impactFrame(strength = 1) {
+	const camera = Workspace.CurrentCamera;
+	if (!camera) return;
+	const grade = new Instance("ColorCorrectionEffect");
+	grade.Name = "AscendImpact";
+	grade.Brightness = 0.12 * strength;
+	grade.Contrast = 0.55 * strength;
+	grade.Saturation = -0.55 * strength;
+	grade.TintColor = Color3.fromRGB(226, 214, 255);
+	grade.Parent = camera;
+	const blur = new Instance("BlurEffect");
+	blur.Name = "AscendImpactBlur";
+	blur.Size = 9 * strength;
+	blur.Parent = camera;
+	// Hold the frame for a beat, then ease back.
+	task.delay(0.05, () => {
+		TweenService.Create(grade, IMPACT_OUT, {
+			Brightness: 0,
+			Contrast: 0,
+			Saturation: 0,
+			TintColor: Color3.fromRGB(255, 255, 255),
+		}).Play();
+		TweenService.Create(blur, IMPACT_OUT, { Size: 0 }).Play();
+	});
+	Debris.AddItem(grade, 0.35);
+	Debris.AddItem(blur, 0.35);
 }

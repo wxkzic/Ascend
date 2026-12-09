@@ -18,6 +18,7 @@ Branch: `feature/animations`. All animation is code in `src/`, so there are no a
 | Cross Cut: an X of two diagonal cuts (M1 ×3 → M2) | Right Mouse after 3rd light hit | Y |
 | Rush: passing low cut that carries you forward; the combo continues from step 2 | Left Mouse while sprinting | X / R2 |
 | Air Slam: blade raised, dive straight down, shockwave on landing (once per jump) | Left or Right Mouse in the air | X / Y |
+| Shadow Step skill: throw the dagger at a mob, blink behind it, two cuts, hop back (8 s cooldown, see `docs/skills/README.md`) | E | R1 |
 
 Roblox's own Shift-lock is turned off so Shift can sprint (`Move.DisableShiftLock` in `src/shared/Anim/Config.ts`). The custom shift-lock on Ctrl replaces it (`src/client/Anim/ShiftLock.ts`). Visual effects are described in `docs/vfx/README.md`.
 
