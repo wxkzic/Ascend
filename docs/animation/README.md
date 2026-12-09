@@ -14,18 +14,23 @@ Branch: `feature/animations`. All animation is code in `src/`, so there are no a
 | Dash (~27 studs, in move direction) / Backstep (~15 studs, no input) / one air dash | Q | B |
 | Dagger combo, 4 steps, buffered | Left Mouse | X / R2 |
 | Heavy: crouch into a rising slash with a hop (1.6 s cooldown) | Right Mouse / R | Y |
+| Flurry: two stabs and an outward cut (M1 → M2, or after Rush) | Right Mouse after 1st/2nd light hit | Y |
+| Cross Cut: an X of two diagonal cuts (M1 ×3 → M2) | Right Mouse after 3rd light hit | Y |
+| Rush: passing low cut that carries you forward; the combo continues from step 2 | Left Mouse while sprinting | X / R2 |
+| Air Slam: blade raised, dive straight down, shockwave on landing (once per jump) | Left or Right Mouse in the air | X / Y |
 
 Roblox's own Shift-lock is turned off so Shift can sprint (`Move.DisableShiftLock` in `src/shared/Anim/Config.ts`). The custom shift-lock on Ctrl replaces it (`src/client/Anim/ShiftLock.ts`). Visual effects are described in `docs/vfx/README.md`.
 
 ## What's animated
 
 - **Idle**: relaxed stance with breathing and a slow weight shift. For 4 s after any action it blends into a low **guard** stance with the dagger forward.
-- **Walk, run, sprint**: procedural cycles sharing one phase, blended by actual speed, so speed changes never pop. The sprint is a low anime run with the dagger arm swept back.
+- **Walk, run, sprint**: procedural cycles sharing one phase, blended by actual speed, so speed changes never pop. The run leans forward with the free arm pumping and the dagger arm trailing low; the sprint is a full anime sprint, body pitched hard forward, both arms swept straight back and the blade lying back along the arm.
 - **Lean and turn**: the body leans into acceleration and into turns, and the hips face the travel direction. Moving backward plays the cycle in reverse.
 - **Jump**: knee-tuck rise, apex, arms opening while falling, and a landing crouch scaled by impact speed.
 - **Dash**: low forward burst with violet afterimages and an FOV kick. **Backstep**: hop back into a crouch.
 - **Combo**: hook slash (right to left), rising backhand, low 360° spinning cut, then an overhead plunge into a deep lunge with camera shake.
 - **Heavy**: deep crouch, then an upward slash with a small hop.
+- **Branches** (`Clips/Branches.ts`): Flurry and Cross Cut replace the heavy when M2 follows light hits (shared 0.9 s cooldown, no heavy cooldown used); Rush replaces the first light hit while sprinting; Air Slam replaces any attack in the air.
 
 ## How it works
 
@@ -55,7 +60,7 @@ Both joint types are supported: `Motor6D` and `AnimationConstraint` (`AvatarJoin
 | What | Where |
 |---|---|
 | Speeds, stride lengths, dash speed, time, cooldown | `src/shared/Anim/Config.ts` |
-| Combo buffer, reset window, heavy cooldown | `Combo` in the same file |
+| Combo buffer, reset window, heavy and branch cooldowns, Rush minimum speed | `Combo` in the same file |
 | Gait poses | `src/client/Anim/Gaits.ts` |
 | Attack and dash poses, timings, events | `src/client/Anim/Clips/` |
 | Joint springs (smoothness and overshoot) | `SPRING` in `CharacterAnimator.ts` |

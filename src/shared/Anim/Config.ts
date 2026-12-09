@@ -38,4 +38,8 @@ export const Combo = {
 	/** The combo resets when no attack follows within this time after a step's cancel point. */
 	ResetAfter: 0.55,
 	HeavyCooldown: 1.6,
+	/** Cooldown shared by the combo branches (Flurry, CrossCut) and Rush. */
+	BranchCooldown: 0.9,
+	/** Rush needs at least this much speed (studs/s) when M1 is pressed. */
+	RushMinSpeed: 22,
 };

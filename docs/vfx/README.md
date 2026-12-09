@@ -16,16 +16,20 @@ All effects are client-side and cosmetic. Every client plays them for every rig,
 | Slash 2 (rising backhand) | Crescent tilted 38° the other way, same layers |
 | Slash 3 (spin cut) | Front crescent, then a big back crescent with a ground shock ring and dust |
 | Slash 4 (plunge) | Diagonal vertical crescent, thrust streak forward, ground ring and dust where the lunge lands |
+| Flurry | Thrust streak, glint and small splash on each stab, then a flat outward crescent |
+| Cross Cut | Two diagonal crescents on a plane facing the camera, crossing into an X, with a big glint at the crossing |
+| Rush | Kick-off dust and wind rings, then a wide low crescent left behind as you pass |
+| Air Slam | Glint on the blade in the air; on touchdown a vertical crescent, a big shockwave ring, splash and dust |
 | Heavy | Charge glint on the blade during the windup, ground ring and splash at the hop, big rising crescent with bling |
 | Dash / Backstep | Wind rings left where the dash began, speed lines, wind arcs, kick-off dust and ground ring; violet afterimages; stronger wind trails for 0.45 s |
 | Run / Sprint | Thin wind streaks off the hands, feet and back (faint when running, clear when sprinting); wind arcs peel off the torso while sprinting |
 | Hard landing | Ground ring and dust, scaled by impact speed |
 
-Crescents are flat (`VelocityPerpendicular`) particles aimed from code by `flatAim` in `Kit.ts`. Engine rule, checked in Studio: the sprite's up is world-up projected onto its plane (−Z for a horizontal plane), and +Rotation turns it clockwise seen from the normal side. Crescent placement per move is the `SHAPES` table in `Combat.ts`.
+Crescents are flat (`VelocityPerpendicular`) particles aimed from code by `flatAim` in `Kit.ts`. Engine rule, checked in Studio: the sprite's up is world-up projected onto its plane (−Z for a horizontal plane), and +Rotation turns it clockwise seen from the normal side. Crescent placement per move is the `SHAPES` table in `Shapes.ts`. A crescent whose plane contains the camera's view direction is invisible (edge-on): moves seen from behind need planes that face back toward the camera, like the X-cut.
 
 ## Crosshair and shift-lock
 
-- `src/client/UI/Crosshair.ts`: a dot and four ticks, shown while shift-lock is on. The ticks spread on each attack and flash violet on hit frames. It scales with the UI rule `max(0.75, min(w/1280, h/720))`.
+- `src/client/UI/Crosshair.ts`: a 4 px dot cradled by a thin open "V" just below it (2×7 px arms at 42°), shown while shift-lock is on. The V opens and drops on each attack; both flash violet on hit frames. It scales with screen height (`h/1080`, kept between 1 and 1.5).
 - `src/client/Anim/ShiftLock.ts`: Ctrl toggles it. The mouse locks to the centre, the camera moves over the right shoulder, and the body turns with the camera except while a dash carries it.
 
 ## Textures: preview vs upload

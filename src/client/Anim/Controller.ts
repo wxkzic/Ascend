@@ -7,7 +7,8 @@ import { Camera as CameraConfig, Combo, Dash, Move } from "shared/Anim/Config";
 import { ActionId, getAnimRemotes } from "shared/Anim/Net";
 import { onAnimatorReady } from "./Characters";
 import { CharacterAnimator } from "./CharacterAnimator";
-import { Clips, COMBO } from "./Clips";
+import { AttackPicker } from "./AttackPicker";
+import { Clips } from "./Clips";
 import { Ease, EaseName } from "./Ease";
 import * as Fx from "./Fx";
 import { isLocked, startShiftLock, toggleLock } from "./ShiftLock";
@@ -47,11 +48,10 @@ class LocalController {
 	private sprintHeld = false;
 	private sprintToggled = false;
 	private walkToggled = false;
-	private comboIndex = 0;
+	private readonly picker = new AttackPicker();
 	private actionCancelAt = 0;
 	private actionEnds = 0;
 	private queued?: "light" | "heavy";
-	private heavyReadyAt = 0;
 	private dashReadyAt = 0;
 	private airDashesLeft = Dash.AirDashes;
 	private burst?: Burst;
@@ -72,7 +72,7 @@ class LocalController {
 
 	private attach(animator: CharacterAnimator) {
 		this.animator = animator;
-		this.comboIndex = 0;
+		this.picker.reset();
 		this.queued = undefined;
 		this.endBurst();
 		animator.onEvent = (_, event, value) => {
@@ -131,17 +131,13 @@ class LocalController {
 		const a = this.alive();
 		if (!a) return;
 		const now = os.clock();
-		let id: ActionId;
-		if (kind === "heavy") {
-			if (now < this.heavyReadyAt) return;
-			this.heavyReadyAt = now + Combo.HeavyCooldown;
-			id = "Heavy";
-			this.comboIndex = 0;
-		} else {
-			if (now - this.actionCancelAt > Combo.ResetAfter) this.comboIndex = 0;
-			id = COMBO[this.comboIndex];
-			this.comboIndex = (this.comboIndex + 1) % COMBO.size();
-		}
+		const sprinting = (this.sprintHeld || this.sprintToggled) && !this.walkToggled;
+		const id = this.picker.pick(kind, now, {
+			inCombo: now - this.actionCancelAt <= Combo.ResetAfter,
+			grounded: a.locomotion.isGrounded(),
+			rushReady: sprinting && a.locomotion.getSpeed() >= Combo.RushMinSpeed,
+		});
+		if (!id) return;
 		// Attacks go where the camera looks.
 		const look = Workspace.CurrentCamera?.CFrame.LookVector ?? this.facing();
 		const flat = new Vector3(look.X, 0, look.Z);
@@ -247,10 +243,14 @@ class LocalController {
 		if (!a) return;
 		const now = os.clock();
 		const humanoid = a.rig.humanoid;
-		if (a.locomotion.isGrounded()) this.airDashesLeft = Dash.AirDashes;
+		if (a.locomotion.isGrounded()) {
+			this.airDashesLeft = Dash.AirDashes;
+			if (a.current() !== "AirSlam") this.picker.landed();
+		}
 
 		// Speed tier. Attacks slow you down; turning is locked until the cancel point.
-		const attacking = now < this.actionEnds && a.current() !== "Dash" && a.current() !== "Backstep";
+		const current = a.current();
+		const attacking = now < this.actionEnds && current !== "Dash" && current !== "Backstep" && current !== "Rush";
 		const sprinting = (this.sprintHeld || this.sprintToggled) && !this.walkToggled;
 		let speed = this.walkToggled ? Move.WalkSpeed : sprinting ? Move.SprintSpeed : Move.RunSpeed;
 		if (attacking) speed = Move.AttackSpeed;

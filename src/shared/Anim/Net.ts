@@ -1,7 +1,19 @@
 import { ReplicatedStorage, RunService } from "@rbxts/services";
 
 /** Every action a client may ask others to play. The server rejects anything else. */
-export const ACTION_IDS = ["Slash1", "Slash2", "Slash3", "Slash4", "Heavy", "Dash", "Backstep"] as const;
+export const ACTION_IDS = [
+	"Slash1",
+	"Slash2",
+	"Slash3",
+	"Slash4",
+	"Heavy",
+	"Flurry",
+	"CrossCut",
+	"Rush",
+	"AirSlam",
+	"Dash",
+	"Backstep",
+] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
 export function isActionId(value: unknown): value is ActionId {

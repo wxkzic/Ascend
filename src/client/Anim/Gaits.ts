@@ -74,45 +74,50 @@ export function walk(out: Pose, w: number, ph: number) {
 	put(out, w, "LeftAnkle", -10 * s + 6 * math.max(0, -c), 0, 0);
 }
 
+/** Anime run: chest driven forward, free arm pumping hard, dagger arm trailing low behind. */
 export function run(out: Pose, w: number, ph: number) {
 	const s = math.sin(ph);
 	const c = math.cos(ph);
 	const c2 = math.cos(2 * ph);
-	put(out, w, "Root", -12, 9 * s, 3 * s, 0, -0.13 * c2 - 0.1);
-	put(out, w, "Waist", -6 - 2 * c2, -13 * s, -2 * s);
-	put(out, w, "Neck", 15, 4 * s, 0);
-	put(out, w, "RightShoulder", 6 - 42 * s, -6, 12);
-	put(out, w, "RightElbow", 72 + 22 * math.max(0, -s), 0, 0);
-	put(out, w, "RightWrist", 8, 0, 0);
-	put(out, w, "LeftShoulder", 6 + 45 * s, 6, -12);
-	put(out, w, "LeftElbow", 68 + 22 * math.max(0, s), 0, 0);
-	put(out, w, "RightHip", 12 + 46 * s, 0, 2);
-	put(out, w, "RightKnee", -(18 + 78 * math.max(0, c) ** 1.2), 0, 0);
-	put(out, w, "RightAnkle", 14 * s, 0, 0);
-	put(out, w, "LeftHip", 12 - 46 * s, 0, -2);
-	put(out, w, "LeftKnee", -(18 + 78 * math.max(0, -c) ** 1.2), 0, 0);
-	put(out, w, "LeftAnkle", -14 * s, 0, 0);
+	put(out, w, "Root", -20, 7 * s, 3 * s, 0, -0.14 * c2 - 0.16);
+	put(out, w, "Waist", -6 - 2 * c2, -12 * s, -2 * s);
+	put(out, w, "Neck", 22, 4 * s, 0);
+	put(out, w, "RightShoulder", -40 + 8 * s, -12, 22);
+	put(out, w, "RightElbow", 24 + 8 * math.max(0, s), 0, 0);
+	put(out, w, "RightWrist", 18, 0, 0);
+	put(out, w, "LeftShoulder", 10 + 52 * s, 6, -12);
+	put(out, w, "LeftElbow", 82 + 18 * math.max(0, s), 0, 0);
+	put(out, w, "RightHip", 16 + 50 * s, 0, 2);
+	put(out, w, "RightKnee", -(22 + 88 * math.max(0, c) ** 1.2), 0, 0);
+	put(out, w, "RightAnkle", 16 * s - 4, 0, 0);
+	put(out, w, "LeftHip", 16 - 50 * s, 0, -2);
+	put(out, w, "LeftKnee", -(22 + 88 * math.max(0, -c) ** 1.2), 0, 0);
+	put(out, w, "LeftAnkle", -16 * s - 4, 0, 0);
 }
 
-/** Low, driving anime sprint: torso pitched forward, dagger arm swept back. */
+/**
+ * Anime sprint: body pitched hard forward, both arms swept straight back and
+ * still (the dagger trailing), long low strides. The head stays level.
+ */
 export function sprint(out: Pose, w: number, ph: number) {
 	const s = math.sin(ph);
 	const c = math.cos(ph);
 	const c2 = math.cos(2 * ph);
-	put(out, w, "Root", -24, 6 * s, 2 * s, 0, -0.12 * c2 - 0.22);
-	put(out, w, "Waist", -9, -10 * s, -1.5 * s);
-	put(out, w, "Neck", 28, 3 * s, 0);
-	put(out, w, "RightShoulder", -58 + 6 * s, -18, 24);
-	put(out, w, "RightElbow", 14 + 4 * s, 0, 0);
-	put(out, w, "RightWrist", 22, 0, 0);
-	put(out, w, "LeftShoulder", 12 + 58 * s, 8, -14);
-	put(out, w, "LeftElbow", 78 + 22 * math.max(0, s), 0, 0);
-	put(out, w, "RightHip", 26 + 58 * s, 0, 2);
-	put(out, w, "RightKnee", -(28 + 92 * math.max(0, c) ** 1.1), 0, 0);
-	put(out, w, "RightAnkle", 20 * s - 6, 0, 0);
-	put(out, w, "LeftHip", 26 - 58 * s, 0, -2);
-	put(out, w, "LeftKnee", -(28 + 92 * math.max(0, -c) ** 1.1), 0, 0);
-	put(out, w, "LeftAnkle", -20 * s - 6, 0, 0);
+	put(out, w, "Root", -34, 4 * s, 2 * s, 0, -0.12 * c2 - 0.32);
+	put(out, w, "Waist", -10, -6 * s, -1 * s);
+	put(out, w, "Neck", 38, 2 * s, 0);
+	put(out, w, "RightShoulder", -72 + 4 * s, -8, 20 + 2 * c2);
+	put(out, w, "RightElbow", 8, 0, 0);
+	put(out, w, "RightWrist", 72, 0, 0);
+	put(out, w, "LeftShoulder", -72 - 4 * s, 8, -20 - 2 * c2);
+	put(out, w, "LeftElbow", 8, 0, 0);
+	put(out, w, "LeftWrist", 24, 0, 0);
+	put(out, w, "RightHip", 30 + 62 * s, 0, 2);
+	put(out, w, "RightKnee", -(30 + 100 * math.max(0, c) ** 1.1), 0, 0);
+	put(out, w, "RightAnkle", 22 * s - 8, 0, 0);
+	put(out, w, "LeftHip", 30 - 62 * s, 0, -2);
+	put(out, w, "LeftKnee", -(30 + 100 * math.max(0, -c) ** 1.1), 0, 0);
+	put(out, w, "LeftAnkle", -22 * s - 8, 0, 0);
 }
 
 /**

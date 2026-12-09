@@ -4,61 +4,9 @@
 
 import { ActionId } from "shared/Anim/Net";
 import { cseq, emitAt, flatAim, frameUp, Layer, Palette, seq } from "./Kit";
-
-/** Where a move's crescent sits, in the rig root's local space. */
-interface SlashShape {
-	center: Vector3;
-	normal: Vector3;
-	/** Which way the arc bulges (the middle of the swing). */
-	bulge: Vector3;
-	size: number;
-	/** Sweep direction seen from the normal side: 1 = counter-clockwise. */
-	sweep: 1 | -1;
-	heavy?: boolean;
-}
+import { SHAPES } from "./Shapes";
 
 const UP = new Vector3(0, 1, 0);
-const FWD = new Vector3(0, 0, -1);
-const BACK = new Vector3(0, 0, 1);
-
-function tilt(normal: Vector3, axis: Vector3, deg: number): Vector3 {
-	return CFrame.fromAxisAngle(axis, math.rad(deg)).VectorToWorldSpace(normal);
-}
-
-/** Per hit: Slash3 and others can have several (index = hit number within the move). */
-const SHAPES: Partial<Record<ActionId, SlashShape[]>> = {
-	// Hook slash right -> left, chest height, rolled a little.
-	Slash1: [{ center: new Vector3(0, 0.5, -0.6), normal: tilt(UP, FWD, -22), bulge: FWD, size: 11, sweep: 1 }],
-	// Rising backhand left -> right.
-	Slash2: [{ center: new Vector3(0.2, 0.9, -0.6), normal: tilt(UP, FWD, 38), bulge: FWD, size: 11, sweep: -1 }],
-	// Low spinning cut: front arc, then back arc.
-	Slash3: [
-		{ center: new Vector3(0, -0.3, 0), normal: UP, bulge: FWD, size: 12.5, sweep: 1 },
-		{ center: new Vector3(0, -0.25, 0), normal: tilt(UP, FWD, 6), bulge: BACK, size: 13, sweep: 1 },
-	],
-	// Overhead plunge: a vertical arc coming down in front.
-	Slash4: [
-		{
-			center: new Vector3(0.3, 0.4, -1.2),
-			normal: new Vector3(0.8, 0.15, 0.55),
-			bulge: new Vector3(0, 0.55, -1),
-			size: 9,
-			sweep: 1,
-			heavy: true,
-		},
-	],
-	// Rising heavy: big vertical arc sweeping up the front.
-	Heavy: [
-		{
-			center: new Vector3(0.4, 0.8, -0.8),
-			normal: new Vector3(0.82, 0, 0.55),
-			bulge: new Vector3(0, 0.7, -1),
-			size: 13,
-			sweep: -1,
-			heavy: true,
-		},
-	],
-};
 
 function crescentLayers(rotation: number, size: number, heavy: boolean): Layer[] {
 	const life = heavy ? 0.3 : 0.24;

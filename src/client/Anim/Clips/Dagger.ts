@@ -10,7 +10,7 @@ import { ClipDef, KeyValue } from "../Clip";
 import { JointName } from "../Pose";
 
 /** Front-left fighting stance for the legs, reused by several keys. */
-const stance = (): Partial<Record<JointName, KeyValue>> => ({
+export const stance = (): Partial<Record<JointName, KeyValue>> => ({
 	RightHip: [-6, 14, 10],
 	RightKnee: [-30, 0, 0],
 	RightAnkle: [22, -8, -6],
