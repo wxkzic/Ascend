@@ -1,0 +1,253 @@
+// Local player: speed tiers, dash/backstep, dagger combo input, and the physical
+// bursts (lunges, hops) that clip events ask for. Everything it plays is sent to
+// the server so other clients play the same animation.
+
+import { Players, RunService, UserInputService, Workspace } from "@rbxts/services";
+import { Camera as CameraConfig, Combo, Dash, Move } from "shared/Anim/Config";
+import { ActionId, getAnimRemotes } from "shared/Anim/Net";
+import { onAnimatorReady } from "./Characters";
+import { CharacterAnimator } from "./CharacterAnimator";
+import { Clips, COMBO } from "./Clips";
+import { Ease } from "./Ease";
+import * as Fx from "./Fx";
+
+const player = Players.LocalPlayer;
+const remotes = getAnimRemotes();
+
+const ATTACK_KEYS = new Set<Enum.UserInputType | Enum.KeyCode>([
+	Enum.UserInputType.MouseButton1,
+	Enum.KeyCode.ButtonX,
+	Enum.KeyCode.ButtonR2,
+]);
+const HEAVY_KEYS = new Set<Enum.UserInputType | Enum.KeyCode>([
+	Enum.UserInputType.MouseButton2,
+	Enum.KeyCode.R,
+	Enum.KeyCode.ButtonY,
+]);
+const DASH_KEYS = new Set<Enum.UserInputType | Enum.KeyCode>([Enum.KeyCode.Q, Enum.KeyCode.ButtonB]);
+
+interface Burst {
+	mover: LinearVelocity;
+	dir: Vector3;
+	from: number;
+	to: number;
+	duration: number;
+	elapsed: number;
+	afterimages: boolean;
+	ghostTimer: number;
+}
+
+class LocalController {
+	private animator?: CharacterAnimator;
+	private sprintHeld = false;
+	private sprintToggled = false;
+	private walkToggled = false;
+	private comboIndex = 0;
+	private actionCancelAt = 0;
+	private actionEnds = 0;
+	private queued?: "light" | "heavy";
+	private heavyReadyAt = 0;
+	private dashReadyAt = 0;
+	private airDashesLeft = Dash.AirDashes;
+	private burst?: Burst;
+
+	constructor() {
+		const bind = (character: Model) => onAnimatorReady(character, (a) => this.attach(a));
+		if (player.Character) bind(player.Character);
+		player.CharacterAdded.Connect(bind);
+		UserInputService.InputBegan.Connect((input, processed) => this.onInput(input, processed, true));
+		UserInputService.InputEnded.Connect((input) => this.onInput(input, false, false));
+		RunService.Heartbeat.Connect((dt) => this.update(dt));
+		Fx.startCameraFx();
+	}
+
+	private attach(animator: CharacterAnimator) {
+		this.animator = animator;
+		this.comboIndex = 0;
+		this.queued = undefined;
+		this.endBurst();
+		animator.onEvent = (_, event, value) => {
+			if (event === "lunge" && value !== undefined)
+				this.startBurst(this.facing(), value, value * 0.2, 0.16, false, false);
+			else if (event === "hop" && value !== undefined) {
+				const root = animator.rig.root;
+				root.AssemblyLinearVelocity = new Vector3(
+					root.AssemblyLinearVelocity.X,
+					value,
+					root.AssemblyLinearVelocity.Z,
+				);
+			} else if (event === "shake" && value !== undefined) Fx.shake(value);
+		};
+	}
+
+	private alive(): CharacterAnimator | undefined {
+		const a = this.animator;
+		if (!a || !a.rig.model.Parent || a.rig.humanoid.Health <= 0) return undefined;
+		return a;
+	}
+
+	private facing(): Vector3 {
+		const look = this.animator!.rig.root.CFrame.LookVector;
+		const flat = new Vector3(look.X, 0, look.Z);
+		return flat.Magnitude > 1e-3 ? flat.Unit : new Vector3(0, 0, -1);
+	}
+
+	private onInput(input: InputObject, processed: boolean, began: boolean) {
+		const key = input.KeyCode === Enum.KeyCode.Unknown ? input.UserInputType : input.KeyCode;
+		if (key === Enum.KeyCode.LeftShift) this.sprintHeld = began;
+		if (!began || processed) return;
+		if (key === Enum.KeyCode.ButtonL3) this.sprintToggled = !this.sprintToggled;
+		else if (key === Enum.KeyCode.LeftControl) this.walkToggled = !this.walkToggled;
+		else if (ATTACK_KEYS.has(key)) this.request("light");
+		else if (HEAVY_KEYS.has(key)) this.request("heavy");
+		else if (DASH_KEYS.has(key)) this.dash();
+	}
+
+	private busy(now: number) {
+		return now < this.actionCancelAt;
+	}
+
+	private request(kind: "light" | "heavy") {
+		const now = os.clock();
+		if (this.busy(now)) {
+			if (this.actionCancelAt - now <= Combo.Buffer) this.queued = kind;
+			return;
+		}
+		this.attack(kind);
+	}
+
+	private attack(kind: "light" | "heavy") {
+		const a = this.alive();
+		if (!a) return;
+		const now = os.clock();
+		let id: ActionId;
+		if (kind === "heavy") {
+			if (now < this.heavyReadyAt) return;
+			this.heavyReadyAt = now + Combo.HeavyCooldown;
+			id = "Heavy";
+			this.comboIndex = 0;
+		} else {
+			if (now - this.actionCancelAt > Combo.ResetAfter) this.comboIndex = 0;
+			id = COMBO[this.comboIndex];
+			this.comboIndex = (this.comboIndex + 1) % COMBO.size();
+		}
+		// Attacks go where the camera looks.
+		const look = Workspace.CurrentCamera?.CFrame.LookVector ?? this.facing();
+		const flat = new Vector3(look.X, 0, look.Z);
+		if (flat.Magnitude > 1e-3) {
+			const root = a.rig.root;
+			root.CFrame = CFrame.lookAt(root.Position, root.Position.add(flat.Unit));
+		}
+		this.begin(a, id, Vector3.zero);
+	}
+
+	private dash() {
+		const a = this.alive();
+		const now = os.clock();
+		if (!a || now < this.dashReadyAt) return;
+		const grounded = a.locomotion.isGrounded();
+		if (!grounded) {
+			if (this.airDashesLeft <= 0) return;
+			this.airDashesLeft--;
+		}
+		this.dashReadyAt = now + Dash.Cooldown;
+		this.queued = undefined;
+		const move = a.rig.humanoid.MoveDirection;
+		const forward = move.Magnitude > 0.1;
+		const dir = forward ? new Vector3(move.X, 0, move.Z).Unit : this.facing().mul(-1);
+		const root = a.rig.root;
+		if (forward) root.CFrame = CFrame.lookAt(root.Position, root.Position.add(dir));
+		this.begin(a, forward ? "Dash" : "Backstep", dir);
+		if (forward) this.startBurst(dir, Dash.StartSpeed, Dash.EndSpeed, Dash.Duration, !grounded, true);
+		else this.startBurst(dir, Dash.StartSpeed * 0.65, Dash.EndSpeed * 0.5, Dash.Duration * 0.9, false, true);
+		Fx.fovKick(forward ? CameraConfig.DashFovKick : CameraConfig.DashFovKick * 0.5);
+	}
+
+	private begin(a: CharacterAnimator, id: ActionId, dir: Vector3) {
+		const clip = Clips[id];
+		const now = os.clock();
+		this.actionCancelAt = now + clip.cancelAt;
+		this.actionEnds = now + clip.length;
+		a.play(id);
+		remotes.Action.FireServer(id, dir);
+	}
+
+	private startBurst(
+		dir: Vector3,
+		from: number,
+		to: number,
+		duration: number,
+		holdHeight: boolean,
+		afterimages: boolean,
+	) {
+		const a = this.alive();
+		if (!a) return;
+		this.endBurst();
+		const root = a.rig.root;
+		let attachment = root.FindFirstChild("RootAttachment") as Attachment | undefined;
+		if (!attachment) {
+			attachment = new Instance("Attachment");
+			attachment.Parent = root;
+		}
+		const mover = new Instance("LinearVelocity");
+		mover.Name = "AscendBurst";
+		mover.Attachment0 = attachment;
+		mover.RelativeTo = Enum.ActuatorRelativeTo.World;
+		mover.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector;
+		mover.ForceLimitMode = Enum.ForceLimitMode.PerAxis;
+		const force = root.AssemblyMass * 4000;
+		mover.MaxAxesForce = new Vector3(force, holdHeight ? force : 0, force);
+		mover.VectorVelocity = dir.mul(from);
+		mover.Parent = root;
+		this.burst = { mover, dir, from, to, duration, elapsed: 0, afterimages, ghostTimer: 0 };
+		if (afterimages) Fx.afterimage(a.rig.model);
+	}
+
+	private endBurst() {
+		this.burst?.mover.Destroy();
+		this.burst = undefined;
+	}
+
+	private update(dt: number) {
+		const a = this.alive();
+		if (!a) return;
+		const now = os.clock();
+		const humanoid = a.rig.humanoid;
+		if (a.locomotion.isGrounded()) this.airDashesLeft = Dash.AirDashes;
+
+		// Speed tier. Attacks slow you down; turning is locked until the cancel point.
+		const attacking = now < this.actionEnds && a.current() !== "Dash" && a.current() !== "Backstep";
+		const sprinting = (this.sprintHeld || this.sprintToggled) && !this.walkToggled;
+		let speed = this.walkToggled ? Move.WalkSpeed : sprinting ? Move.SprintSpeed : Move.RunSpeed;
+		if (attacking) speed = Move.AttackSpeed;
+		humanoid.WalkSpeed = speed;
+		humanoid.AutoRotate = !(attacking && now < this.actionCancelAt);
+		Fx.setSprintFov(sprinting && !attacking && humanoid.MoveDirection.Magnitude > 0.1);
+
+		// Buffered input fires the moment the current action can be cancelled.
+		if (this.queued && !this.busy(now)) {
+			const kind = this.queued;
+			this.queued = undefined;
+			this.attack(kind);
+		}
+
+		const burst = this.burst;
+		if (burst) {
+			burst.elapsed += dt;
+			const t = math.clamp(burst.elapsed / burst.duration, 0, 1);
+			burst.mover.VectorVelocity = burst.dir.mul(burst.from + (burst.to - burst.from) * Ease.outCubic(t));
+			if (burst.afterimages) {
+				burst.ghostTimer += dt;
+				if (burst.ghostTimer >= Dash.AfterimageInterval) {
+					burst.ghostTimer = 0;
+					Fx.afterimage(a.rig.model);
+				}
+			}
+			if (t >= 1) this.endBurst();
+		}
+	}
+}
+
+export function startController() {
+	new LocalController();
+}

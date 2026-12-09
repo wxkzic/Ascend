@@ -1,3 +1,7 @@
+/node_modules
+/out
+/include
+*.tsbuildinfo
 # =====================================================================
 #  Ascend - .gitignore
 #  This repo is PUBLIC. Anything not ignored here can be seen by anyone.
