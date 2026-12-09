@@ -9,6 +9,7 @@ import { JOINTS, JointName, JointPose, LEG_JOINTS, lerpJoint, toCFrame } from ".
 import { Rig, setTransform, silenceDefaultAnimations } from "./Rig";
 import { Spring3 } from "./Spring";
 import { Weapon } from "./Weapon";
+import { RigFx } from "../Vfx/RigFx";
 
 /** Spring frequency (Hz) and damping per joint. Lower damping = more overshoot. */
 const SPRING: Record<JointName, [number, number]> = {
@@ -53,6 +54,7 @@ export class CharacterAnimator {
 	private action?: ActiveAction;
 	private combatTimer = 0;
 	private readonly unsilence: () => void;
+	private readonly fx: RigFx;
 	onEvent?: ActionEventHandler;
 
 	constructor(rig: Rig) {
@@ -65,6 +67,7 @@ export class CharacterAnimator {
 		}
 		this.unsilence = silenceDefaultAnimations(rig);
 		this.weapon = new Weapon(rig.model, rig.model.FindFirstChild("RightHand") as BasePart);
+		this.fx = new RigFx(rig, this.weapon);
 	}
 
 	play(id: ActionId) {
@@ -72,6 +75,7 @@ export class CharacterAnimator {
 		if (previous) this.weapon.setTrail(false);
 		this.action = { id, clip: Clips[id], time: 0, nextEvent: 0, from: table.clone(this.last) };
 		this.combatTimer = COMBAT_LINGER;
+		this.fx.onStart(id);
 	}
 
 	current(): ActionId | undefined {
@@ -103,6 +107,7 @@ export class CharacterAnimator {
 			action.nextEvent++;
 			if (e.name === "trailOn") this.weapon.setTrail(true);
 			else if (e.name === "trailOff") this.weapon.setTrail(false);
+			this.fx.onEvent(action.id, e.name);
 			this.onEvent?.(action.id, e.name, e.value);
 		}
 	}
@@ -112,6 +117,7 @@ export class CharacterAnimator {
 		const loco = this.locomotion;
 		loco.combat += ((this.combatTimer > 0 ? 1 : 0) - loco.combat) * (1 - math.exp(-4 * dt));
 		const base = loco.update(dt);
+		this.fx.step(loco.getSpeed(), loco.isGrounded(), loco.lastImpact);
 
 		let snap = 1;
 		let spin = 0;
@@ -119,7 +125,8 @@ export class CharacterAnimator {
 		if (frozen && (this.action?.id !== frozen[0] || this.action.time !== frozen[1])) {
 			this.play(frozen[0]);
 			this.action!.time = frozen[1];
-			this.action!.nextEvent = math.huge;
+			// Skip events up to the frozen time; later ones fire once the freeze is released.
+			this.action!.nextEvent = (this.action!.clip.events ?? []).filter((e) => e.t <= frozen[1]).size();
 		}
 		const action = this.action;
 		if (action) {
@@ -164,6 +171,7 @@ export class CharacterAnimator {
 
 	destroy() {
 		this.unsilence();
+		this.fx.destroy();
 		this.weapon.destroy();
 		for (const j of JOINTS) {
 			const joint = this.rig.joints[j];

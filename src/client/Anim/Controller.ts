@@ -8,8 +8,10 @@ import { ActionId, getAnimRemotes } from "shared/Anim/Net";
 import { onAnimatorReady } from "./Characters";
 import { CharacterAnimator } from "./CharacterAnimator";
 import { Clips, COMBO } from "./Clips";
-import { Ease } from "./Ease";
+import { Ease, EaseName } from "./Ease";
 import * as Fx from "./Fx";
+import { isLocked, startShiftLock, toggleLock } from "./ShiftLock";
+import * as Crosshair from "../UI/Crosshair";
 
 const player = Players.LocalPlayer;
 const remotes = getAnimRemotes();
@@ -25,6 +27,8 @@ const HEAVY_KEYS = new Set<Enum.UserInputType | Enum.KeyCode>([
 	Enum.KeyCode.ButtonY,
 ]);
 const DASH_KEYS = new Set<Enum.UserInputType | Enum.KeyCode>([Enum.KeyCode.Q, Enum.KeyCode.ButtonB]);
+const LOCK_KEYS = new Set<Enum.UserInputType | Enum.KeyCode>([Enum.KeyCode.LeftControl, Enum.KeyCode.RightControl]);
+const WALK_KEYS = new Set<Enum.UserInputType | Enum.KeyCode>([Enum.KeyCode.C]);
 
 interface Burst {
 	mover: LinearVelocity;
@@ -35,6 +39,7 @@ interface Burst {
 	elapsed: number;
 	afterimages: boolean;
 	ghostTimer: number;
+	ease: EaseName;
 }
 
 class LocalController {
@@ -59,6 +64,10 @@ class LocalController {
 		UserInputService.InputEnded.Connect((input) => this.onInput(input, false, false));
 		RunService.Heartbeat.Connect((dt) => this.update(dt));
 		Fx.startCameraFx();
+		Crosshair.startCrosshair();
+		startShiftLock();
+		// Shift-lock: the body turns with the camera, except while a dash carries it.
+		RunService.BindToRenderStep("AscendLockFacing", Enum.RenderPriority.Camera.Value + 6, () => this.faceCamera());
 	}
 
 	private attach(animator: CharacterAnimator) {
@@ -68,7 +77,7 @@ class LocalController {
 		this.endBurst();
 		animator.onEvent = (_, event, value) => {
 			if (event === "lunge" && value !== undefined)
-				this.startBurst(this.facing(), value, value * 0.2, 0.16, false, false);
+				this.startBurst(this.facing(), value, value * 0.2, 0.16, false, false, "outCubic");
 			else if (event === "hop" && value !== undefined) {
 				const root = animator.rig.root;
 				root.AssemblyLinearVelocity = new Vector3(
@@ -77,6 +86,7 @@ class LocalController {
 					root.AssemblyLinearVelocity.Z,
 				);
 			} else if (event === "shake" && value !== undefined) Fx.shake(value);
+			else if (event === "hit") Crosshair.flash();
 		};
 	}
 
@@ -97,7 +107,8 @@ class LocalController {
 		if (key === Enum.KeyCode.LeftShift) this.sprintHeld = began;
 		if (!began || processed) return;
 		if (key === Enum.KeyCode.ButtonL3) this.sprintToggled = !this.sprintToggled;
-		else if (key === Enum.KeyCode.LeftControl) this.walkToggled = !this.walkToggled;
+		else if (LOCK_KEYS.has(key)) toggleLock();
+		else if (WALK_KEYS.has(key)) this.walkToggled = !this.walkToggled;
 		else if (ATTACK_KEYS.has(key)) this.request("light");
 		else if (HEAVY_KEYS.has(key)) this.request("heavy");
 		else if (DASH_KEYS.has(key)) this.dash();
@@ -139,6 +150,18 @@ class LocalController {
 			root.CFrame = CFrame.lookAt(root.Position, root.Position.add(flat.Unit));
 		}
 		this.begin(a, id, Vector3.zero);
+		Crosshair.kick();
+	}
+
+	private faceCamera() {
+		const a = this.alive();
+		if (!a || !isLocked() || this.burst?.afterimages || a.rig.humanoid.Sit) return;
+		const look = Workspace.CurrentCamera?.CFrame.LookVector;
+		if (!look) return;
+		const flat = new Vector3(look.X, 0, look.Z);
+		if (flat.Magnitude < 1e-3) return;
+		const root = a.rig.root;
+		root.CFrame = CFrame.lookAt(root.Position, root.Position.add(flat.Unit));
 	}
 
 	private dash() {
@@ -158,8 +181,18 @@ class LocalController {
 		const root = a.rig.root;
 		if (forward) root.CFrame = CFrame.lookAt(root.Position, root.Position.add(dir));
 		this.begin(a, forward ? "Dash" : "Backstep", dir);
-		if (forward) this.startBurst(dir, Dash.StartSpeed, Dash.EndSpeed, Dash.Duration, !grounded, true);
-		else this.startBurst(dir, Dash.StartSpeed * 0.65, Dash.EndSpeed * 0.5, Dash.Duration * 0.9, false, true);
+		// inQuad decay: holds near top speed, then brakes, so the dash covers real distance.
+		if (forward) this.startBurst(dir, Dash.StartSpeed, Dash.EndSpeed, Dash.Duration, !grounded, true, "inQuad");
+		else
+			this.startBurst(
+				dir,
+				Dash.StartSpeed * Dash.BackstepScale,
+				Dash.EndSpeed * Dash.BackstepScale,
+				Dash.Duration * 0.85,
+				false,
+				true,
+				"inQuad",
+			);
 		Fx.fovKick(forward ? CameraConfig.DashFovKick : CameraConfig.DashFovKick * 0.5);
 	}
 
@@ -179,6 +212,7 @@ class LocalController {
 		duration: number,
 		holdHeight: boolean,
 		afterimages: boolean,
+		ease: EaseName,
 	) {
 		const a = this.alive();
 		if (!a) return;
@@ -199,7 +233,7 @@ class LocalController {
 		mover.MaxAxesForce = new Vector3(force, holdHeight ? force : 0, force);
 		mover.VectorVelocity = dir.mul(from);
 		mover.Parent = root;
-		this.burst = { mover, dir, from, to, duration, elapsed: 0, afterimages, ghostTimer: 0 };
+		this.burst = { mover, dir, from, to, duration, elapsed: 0, afterimages, ghostTimer: 0, ease };
 		if (afterimages) Fx.afterimage(a.rig.model);
 	}
 
@@ -221,7 +255,7 @@ class LocalController {
 		let speed = this.walkToggled ? Move.WalkSpeed : sprinting ? Move.SprintSpeed : Move.RunSpeed;
 		if (attacking) speed = Move.AttackSpeed;
 		humanoid.WalkSpeed = speed;
-		humanoid.AutoRotate = !(attacking && now < this.actionCancelAt);
+		humanoid.AutoRotate = !isLocked() && !(attacking && now < this.actionCancelAt);
 		Fx.setSprintFov(sprinting && !attacking && humanoid.MoveDirection.Magnitude > 0.1);
 
 		// Buffered input fires the moment the current action can be cancelled.
@@ -235,7 +269,7 @@ class LocalController {
 		if (burst) {
 			burst.elapsed += dt;
 			const t = math.clamp(burst.elapsed / burst.duration, 0, 1);
-			burst.mover.VectorVelocity = burst.dir.mul(burst.from + (burst.to - burst.from) * Ease.outCubic(t));
+			burst.mover.VectorVelocity = burst.dir.mul(burst.from + (burst.to - burst.from) * Ease[burst.ease](t));
 			if (burst.afterimages) {
 				burst.ghostTimer += dt;
 				if (burst.ghostTimer >= Dash.AfterimageInterval) {

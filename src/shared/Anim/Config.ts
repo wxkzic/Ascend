@@ -14,9 +14,12 @@ export const Move = {
 };
 
 export const Dash = {
-	StartSpeed: 92,
-	EndSpeed: 24,
-	Duration: 0.26,
+	// About 26 studs per dash (speed held, then braking: inQuad).
+	StartSpeed: 112,
+	EndSpeed: 38,
+	Duration: 0.3,
+	/** Backstep speed relative to a dash (about 15 studs). */
+	BackstepScale: 0.68,
 	Cooldown: 0.55,
 	/** One dash per airtime. */
 	AirDashes: 1,

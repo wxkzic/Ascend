@@ -8,13 +8,14 @@ Branch: `feature/animations`. All animation is code in `src/`, so there are no a
 |---|---|---|
 | Move (run by default, 18) | WASD | Left stick |
 | Sprint (hold, 28) | Left Shift | L3 (toggle) |
-| Walk toggle (9) | Left Ctrl | — |
+| Walk toggle (9) | C | — |
+| Shift-lock toggle (camera over the shoulder, body faces the camera, crosshair) | Ctrl | — |
 | Jump | Space | A |
-| Dash (in move direction) / Backstep (no input) / one air dash | Q | B |
+| Dash (~27 studs, in move direction) / Backstep (~15 studs, no input) / one air dash | Q | B |
 | Dagger combo, 4 steps, buffered | Left Mouse | X / R2 |
 | Heavy: crouch into a rising slash with a hop (1.6 s cooldown) | Right Mouse / R | Y |
 
-Shift-lock is turned off so Shift can sprint (`Move.DisableShiftLock` in `src/shared/Anim/Config.ts`).
+Roblox's own Shift-lock is turned off so Shift can sprint (`Move.DisableShiftLock` in `src/shared/Anim/Config.ts`). The custom shift-lock on Ctrl replaces it (`src/client/Anim/ShiftLock.ts`). Visual effects are described in `docs/vfx/README.md`.
 
 ## What's animated
 

@@ -186,6 +186,12 @@ export class Weapon {
 		this.model.Parent = character;
 	}
 
+	/** World position of the blade tip, if the model has a TrailTip attachment. */
+	tipPosition(): Vector3 | undefined {
+		const tip = this.model.FindFirstChild("TrailTip", true);
+		return tip?.IsA("Attachment") ? tip.WorldPosition : undefined;
+	}
+
 	setTrail(on: boolean) {
 		if (this.trail) this.trail.Enabled = on;
 	}

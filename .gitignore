@@ -119,3 +119,7 @@ $RECYCLE.BIN/
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Python caches (vfx/textures)
+__pycache__/
+*.pyc
