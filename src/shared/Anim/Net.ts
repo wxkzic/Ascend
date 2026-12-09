@@ -12,6 +12,7 @@ export const ACTION_IDS = [
 	"Rush",
 	"AirSlam",
 	"ShadowStep",
+	"Hurt",
 	"Dash",
 	"Backstep",
 ] as const;

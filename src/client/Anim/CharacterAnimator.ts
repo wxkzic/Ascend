@@ -10,6 +10,7 @@ import { Rig, setTransform, silenceDefaultAnimations } from "./Rig";
 import { Spring3 } from "./Spring";
 import { Weapon } from "./Weapon";
 import { RigFx } from "../Vfx/RigFx";
+import { NO_WEAPON_ATTRIBUTE } from "shared/Combat/Mobs";
 
 /** Spring frequency (Hz) and damping per joint. Lower damping = more overshoot. */
 const SPRING: Record<JointName, [number, number]> = {
@@ -69,6 +70,8 @@ export class CharacterAnimator {
 		}
 		this.unsilence = silenceDefaultAnimations(rig);
 		this.weapon = new Weapon(rig.model, rig.model.FindFirstChild("RightHand") as BasePart);
+		// Mobs get the animation but not the dagger.
+		if (rig.model.GetAttribute(NO_WEAPON_ATTRIBUTE) === true) this.weapon.setVisible(false);
 		this.fx = new RigFx(rig, this.weapon);
 	}
 

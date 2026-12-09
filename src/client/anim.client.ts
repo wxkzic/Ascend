@@ -6,9 +6,11 @@ import { getAnimator, startCharacters } from "./Anim/Characters";
 import { startController } from "./Anim/Controller";
 import { Dash } from "shared/Anim/Config";
 import * as Fx from "./Anim/Fx";
+import { startMobFx } from "./Combat/MobFx";
 
 startCharacters();
 startController();
+startMobFx();
 
 const remotes = getAnimRemotes();
 remotes.Action.OnClientEvent.Connect((who: unknown, action: unknown, _dir: unknown, target: unknown) => {

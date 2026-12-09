@@ -11,7 +11,7 @@ import { behindCFrame, targetRoot } from "../Anim/Targeting";
 import { Weapon } from "../Anim/Weapon";
 import { bling, groundBurst, slashFx, splash } from "./Combat";
 import { groundUnder } from "./Kit";
-import { appearBurst, hitFlash, setBodyHidden, ThrownDagger, throwDagger, vanishBurst } from "./SkillFx";
+import { appearBurst, setBodyHidden, ThrownDagger, throwDagger, vanishBurst } from "./SkillFx";
 import { dashBurst, RigWind } from "./Wind";
 
 export class ShadowStepFx {
@@ -69,7 +69,6 @@ export class ShadowStepFx {
 			this.dagger = undefined;
 		} else if (event === "hit") {
 			slashFx("ShadowStep", this.hitIndex, root.CFrame, this.weapon.tipPosition());
-			if (this.target) hitFlash(this.target);
 			const chest = this.chest();
 			if (this.hitIndex === 1) {
 				groundBurst(this.feet().add(root.CFrame.LookVector.mul(2)), 1.2);
