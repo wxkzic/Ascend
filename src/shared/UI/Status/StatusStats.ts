@@ -1,18 +1,21 @@
 // src/shared/UI/Status/StatusStats.ts
-// Stats section (five rows with + / −, Available Ability Points) and the action bar.
+// Stats section (five rows with + / −, Available Stat Points) and the action bar.
 // Positions: docs/ui/status.md section 3 "Stats section" / "Action bar".
 import { Assets, UIImage } from "../Assets";
 import { frame, make } from "../Builder";
 import { fill, Strings } from "../Strings";
-import { Colors, Glows, TextRoles } from "../Theme";
+import { Colors, Glows, TextRole, TextRoles } from "../Theme";
 import { StatKey } from "shared/StatFormulas";
 import { menuButton, MenuButton, squareButton, SquareButton } from "../Menu/Buttons";
 import { MenuDebug } from "../Menu/MenuDebug";
 import { glyphIcon, menuText, MenuText, sectionBox, selectBacking } from "../Menu/Parts";
 import type { StatusModel } from "./StatusModel";
-import { glowNumber } from "./StatusTop";
+import { glowNumber, text } from "./StatusTop";
 
 const S = Strings.Status;
+/** Stat points caption: gap below the number line and caption line pitch (CSS line-height 1.3 × 10.24). */
+const AP_GAP = 6;
+const AP_LINE = 13.3;
 
 export const STAT_ICONS: Record<StatKey, UIImage> = {
 	STR: Assets.Status.IconSTR,
@@ -62,24 +65,21 @@ export class StatusStats {
 		MenuDebug.box("stats", sec, main, [0, 194, 672, 171]);
 		for (const [k, x, y] of LAYOUT) this.rows.set(k, this.row(sec, k, x, y, act));
 
-		// Available Ability Points: number 45 + 4 gap + two caption lines (10 × 1.3) = 75, centred in 171.
-		const apY = math.round((171 - (45 + 4 + 26)) / 2);
+		// Available Stat Points (mockup .apbox CSS line boxes): number 45, gap, two caption lines of 13.3, centred
+		// in the 171 section. Gap = CSS .35em (3.6) + 2.4 so the caption clears the number (requested).
+		const apY = (171 - (45 + AP_GAP + AP_LINE * 2)) / 2;
 		this.setAp = glowNumber("ap", sec, TextRoles.ApNumber, [551, apY, 104, 45], new Vector2(80, 70), 0.6, false);
-		const caption = menuText(TextRoles.ApCaption, {
-			Position: UDim2.fromOffset(551 + (104 - 87) / 2, apY + 45 + 4),
-			Size: UDim2.fromOffset(87, 26),
-			TextWrapped: true,
-			Parent: sec,
-		});
-		caption.setPlain(S.availablePoints);
-		MenuDebug.box("ap caption", caption.label, sec, [551 + (104 - 87) / 2, apY + 49, 87, 26]);
+		// One label per line (centred under the number, tracked .06em like the mockup; wrapped text can't be tracked).
+		S.availablePoints.forEach((line, i) =>
+			text(TextRoles.ApCaption, sec, [551, apY + 45 + AP_GAP + i * AP_LINE, 104, AP_LINE], {}, `ap caption ${i + 1}`).setPlain(line),
+		);
 
 		const bar = frame({ Name: "ActionBar", Position: UDim2.fromOffset(0, 378), Size: UDim2.fromOffset(672, 38), Parent: main });
 		MenuDebug.box("action bar", bar, main, [0, 378, 672, 38]);
 		this.resetAllBtn = this.button(bar, "ResetAll", "danger", S.resetAll, [0, 2, 116, 34], () => act.resetAll(), true);
 		this.resetBtn = this.button(bar, "Reset", "secondary", S.reset, [216, 0, 114, 38], () => act.reset(), false);
 		this.confirmBtn = this.button(bar, "Confirm", "primary", S.confirm, [341, 0, 114, 38], () => act.confirm(), false);
-		this.note = menuText(TextRoles.Meta, {
+		this.note = menuText(TextRoles.Note, {
 			AnchorPoint: new Vector2(1, 0),
 			Position: UDim2.fromOffset(672, 0),
 			Size: UDim2.fromOffset(200, 38),
@@ -98,7 +98,7 @@ export class StatusStats {
 		onClick: () => void,
 		small: boolean,
 	): MenuButton {
-		const b = menuButton(name, kind, label, small ? TextRoles.MetaBold : TextRoles.MenuButton, new Vector2(box[2], box[3]), onClick);
+		const b = menuButton(name, kind, label, small ? TextRoles.DangerButton : TextRoles.MenuButton, new Vector2(box[2], box[3]), onClick);
 		b.button.Position = UDim2.fromOffset(box[0], box[1]);
 		b.button.Parent = bar;
 		MenuDebug.box(name, b.button, bar, box);
@@ -132,9 +132,9 @@ export class StatusStats {
 		const iconBox = frame({ Name: "Icon", Size: UDim2.fromOffset(22, 22), LayoutOrder: 1, Parent: name });
 		const img = glyphIcon(STAT_ICONS[k], 22, { Position: UDim2.fromScale(0.5, 0.5), ZIndex: 2, Parent: iconBox });
 		MenuDebug.image(`row ${k}.Icon`, img, STAT_ICONS[k]);
-		const auto = (role: typeof TextRoles.StatKey, order: number) =>
+		const auto = (role: TextRole, order: number) =>
 			menuText(role, {
-				Size: UDim2.fromOffset(0, role.size + 4),
+				Size: UDim2.fromOffset(0, role.size),
 				AutomaticSize: Enum.AutomaticSize.X,
 				LayoutOrder: order,
 				ZIndex: 2,
@@ -142,9 +142,9 @@ export class StatusStats {
 			});
 		auto(TextRoles.StatKey, 2).setPlain(fill(S.statKey, { k }));
 		const value = auto(TextRoles.StatValue, 3);
-		const gear = auto(TextRoles.MetaBold, 4);
+		const gear = auto(TextRoles.GearChip, 4);
 		gear.setStyle(Colors.GainSoft, Glows.Green);
-		const pending = auto(TextRoles.MetaBold, 5);
+		const pending = auto(TextRoles.PendingChip, 5);
 		pending.setStyle(Colors.Pending, Glows.Pending);
 
 		const minus = squareButton("Minus", S.minus, () => act.remove(k));

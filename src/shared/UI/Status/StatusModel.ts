@@ -47,7 +47,7 @@ export class StatusModel {
 		return sumStats(this.pending);
 	}
 
-	/** AP not yet assigned to a pending point. */
+	/** SP not yet assigned to a pending point. */
 	left(): number {
 		return this.snap.ap - this.pendingSum();
 	}
@@ -96,7 +96,7 @@ export class StatusModel {
 		return derive(s.level, s.base, s.gear, withPending ? this.pending : undefined);
 	}
 
-	/** New snapshot from the server. Pending points are kept, clamped so their sum never exceeds AP. */
+	/** New snapshot from the server. Pending points are kept, clamped so their sum never exceeds SP. */
 	apply(snap: StatusSnapshot): void {
 		this.snap = snap;
 		let over = this.pendingSum() - snap.ap;

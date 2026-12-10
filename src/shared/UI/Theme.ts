@@ -26,6 +26,14 @@ export const Colors = {
 	SquareBg: Color3.fromHex("#02060C"),
 	SquareHover: Color3.fromHex("#46AAFF"),
 	BarGlowBlue: Color3.fromHex("#78D2FF"),
+	// Crisp `.bx` boxes drawn with UIStroke (close button, Reset all stats). Mockup .bx / .rall.
+	/** `.bx` corner marks (::after): #CFEFFF at 55 %. */
+	Bracket: Color3.fromHex("#CFEFFF"),
+	/** `.bx` background gradient, top (rgba(40,100,170,.16)) → bottom (rgba(2,6,12,.5)). */
+	BoxFillTop: Color3.fromRGB(40, 100, 170),
+	BoxFillBottom: Color3.fromRGB(2, 6, 12),
+	/** `.rall` border: rgba(255,140,160,.55). */
+	DangerLine: Color3.fromHex("#FF8CA0"),
 } as const;
 
 /** Hex strings for RichText `<font color="...">`. */
@@ -82,6 +90,42 @@ export interface TextRole {
 	/** TextLabel.LineHeight, tuned so the line pitch matches the mockup. */
 	readonly lineHeight: number;
 	readonly glow: TextGlow;
+	/** CSS letter-spacing in em, applied by MenuText.setPlain with thin / hair spaces (single-line text only). */
+	readonly tracking?: number;
+}
+
+/**
+ * Roblox sizes text by its LINE (TextSize = ascent + descent), CSS by its em. Montserrat's line is
+ * 1.219 em (hhea 968 + 251 per 1000, Roblox's own font files), so TextSize 12 draws ~9.8 px glyphs
+ * where CSS 12px draws 12 px. Menu roles take the mockup's CSS px and multiply by this, so glyphs and
+ * text widths match the mockup. Verified in-game by checkTextScale() (Text.ts) on join.
+ */
+export const LINE_PER_EM = 1.219;
+/** Smallest TextSize a menu label may use: ~9.8 px glyphs at 720p, ~14.8 px at 1080p (UIScale 1.5). */
+export const MIN_TEXT_SIZE = 12;
+
+/** TextSize for a mockup CSS font-size in px (never below MIN_TEXT_SIZE). */
+export const cssTextSize = (px: number) => math.max(MIN_TEXT_SIZE, math.round(px * LINE_PER_EM));
+
+/**
+ * Menu role from the mockup (docs/ui/mockup.html at the PC menu font, 16 px): CSS font-size `px`,
+ * CSS line pitch `pitchPx` (default: one line, LineHeight 1), CSS letter-spacing `tracking` em.
+ * Weight = the CSS font-weight (Montserrat 400 Regular · 500 Medium · 600 SemiBold · 700 Bold), except
+ * the values marked "Bold (CSS 600)": the mockup's text-shadow thickens 600 so it reads as bold.
+ *
+ * Vertical centring: Montserrat's line box is ascent 0.968 + descent 0.251 em (Roblox's font files) and the
+ * cap / digit / "×" ink is centred in it to within 0.0085 em, so text in a box with TextYAlignment Center
+ * is visually centred with no per-font offset. Offsets seen in-game come from box art, not from the font.
+ */
+const cssRole = (weight: Enum.FontWeight, px: number, opts: { pitchPx?: number; tracking?: number; glow?: TextGlow } = {}): TextRole => {
+	const size = cssTextSize(px);
+	return {
+		font: montserrat(weight),
+		size,
+		lineHeight: opts.pitchPx !== undefined ? opts.pitchPx / size : 1,
+		glow: opts.glow ?? Glows.Body,
+		tracking: opts.tracking,
+	};
 }
 
 const role = (weight: Enum.FontWeight, size: number, pitch: number, glow: TextGlow, italic = false): TextRole => ({
@@ -101,26 +145,46 @@ export const TextRoles = {
 	GoalHeading: role(Enum.FontWeight.Bold, 20, 33, Glows.Body),
 	LevelUp: role(Enum.FontWeight.Bold, 25, 44, Glows.Body, true),
 	Badge: role(Enum.FontWeight.Medium, 14, 14, Glows.Body),
-	// ===== Menu windows (docs/ui/status.md). Pitch = size unless the spec gives a line height. =====
-	MenuTitle: role(Enum.FontWeight.SemiBold, 20, 20, Glows.Title),
-	Tab: role(Enum.FontWeight.SemiBold, 12, 12, Glows.Body),
-	Heading: role(Enum.FontWeight.SemiBold, 12, 12, Glows.Body),
-	LevelNumber: role(Enum.FontWeight.SemiBold, 58, 58, Glows.Body),
-	FieldLabel: role(Enum.FontWeight.Medium, 11, 11, Glows.Body),
-	FieldValue: role(Enum.FontWeight.SemiBold, 17, 17, Glows.Body),
-	Meta: role(Enum.FontWeight.Medium, 12, 12, Glows.Body),
-	MetaBold: role(Enum.FontWeight.SemiBold, 12, 12, Glows.Body),
-	Tiny: role(Enum.FontWeight.Medium, 9, 9, Glows.Body),
-	SmallBold: role(Enum.FontWeight.Bold, 16, 16, Glows.Body),
-	StatKey: role(Enum.FontWeight.SemiBold, 14, 14, Glows.Body),
-	StatValue: role(Enum.FontWeight.SemiBold, 21, 21, Glows.Body),
-	ApNumber: role(Enum.FontWeight.SemiBold, 45, 45, Glows.Body),
-	ApCaption: role(Enum.FontWeight.Medium, 10, 13, Glows.Body),
-	MenuButton: role(Enum.FontWeight.SemiBold, 15, 15, Glows.Body),
-	Detail: role(Enum.FontWeight.Medium, 13, 13, Glows.Body),
-	DetailValue: role(Enum.FontWeight.SemiBold, 13, 13, Glows.Body),
-	CardName: role(Enum.FontWeight.SemiBold, 16, 16, Glows.Body),
-	CardDesc: role(Enum.FontWeight.Medium, 13, 19.5, Glows.Body),
+	// ===== Menu windows: mockup CSS px (PC menu font 16 px) → TextSize via cssRole. docs/ui/status.md "Text". =====
+	MenuTitle: cssRole(Enum.FontWeight.SemiBold, 20, { glow: Glows.Title }),
+	Tab: cssRole(Enum.FontWeight.SemiBold, 12.48, { tracking: 0.12 }),
+	/** Section heading (.h3): Bold (CSS 600), .16em. */
+	Heading: cssRole(Enum.FontWeight.Bold, 12, { tracking: 0.16 }),
+	LevelLabel: cssRole(Enum.FontWeight.SemiBold, 12.48, { tracking: 0.32 }),
+	LevelNumber: cssRole(Enum.FontWeight.SemiBold, 57.6),
+	FieldLabel: cssRole(Enum.FontWeight.Regular, 11.2, { tracking: 0.14 }),
+	/** Job / title value: Bold (CSS 600). */
+	FieldValue: cssRole(Enum.FontWeight.Bold, 16.8),
+	ExpRow: cssRole(Enum.FontWeight.Regular, 11.52, { tracking: 0.1 }),
+	VitalLabel: cssRole(Enum.FontWeight.SemiBold, 12.16, { tracking: 0.1 }),
+	VitalValue: cssRole(Enum.FontWeight.Regular, 11.52),
+	FatigueLabel: cssRole(Enum.FontWeight.Regular, 9.22, { tracking: 0.12 }),
+	FatigueValue: cssRole(Enum.FontWeight.Bold, 16),
+	StatKey: cssRole(Enum.FontWeight.SemiBold, 14.08, { tracking: 0.08 }),
+	/** Stat value: Bold (CSS 600). */
+	StatValue: cssRole(Enum.FontWeight.Bold, 20.8),
+	GearChip: cssRole(Enum.FontWeight.Regular, 11.52),
+	PendingChip: cssRole(Enum.FontWeight.Regular, 12.48),
+	SquareButton: cssRole(Enum.FontWeight.Bold, 16),
+	ApNumber: cssRole(Enum.FontWeight.SemiBold, 44.8),
+	/** Two single lines (tracked), pitch 13.3. */
+	ApCaption: cssRole(Enum.FontWeight.Regular, 10.24, { tracking: 0.06 }),
+	DangerButton: cssRole(Enum.FontWeight.SemiBold, 12.48),
+	MenuButton: cssRole(Enum.FontWeight.SemiBold, 15.2),
+	Note: cssRole(Enum.FontWeight.Regular, 12.16),
+	Detail: cssRole(Enum.FontWeight.Regular, 13.12),
+	/** DETAILS value: Bold (CSS 600). */
+	DetailValue: cssRole(Enum.FontWeight.Bold, 13.12),
+	/** Detail card name: Bold (CSS 600). */
+	CardName: cssRole(Enum.FontWeight.Bold, 16),
+	CardMeta: cssRole(Enum.FontWeight.Regular, 11.84),
+	CardDesc: cssRole(Enum.FontWeight.Regular, 12.8, { pitchPx: 19.2 }),
+	/**
+	 * Close button "×" glyph (crisp at any UIScale, unlike a scaled PNG). Mockup: SVG X 12/24 of a ~21 px icon
+	 * box, stroke 1.6/24 → ink ~11.4 px, stroke ~1.4 px. Montserrat "×" ink is 0.347 em wide, so 40 (32.8 px em)
+	 * → ~11.4 px; Light (stem ~46/1000) → ~1.5 px stroke.
+	 */
+	CloseGlyph: { font: montserrat(Enum.FontWeight.Light), size: 40, lineHeight: 1, glow: Glows.Body },
 } as const satisfies Record<string, TextRole>;
 
 /** Decode scramble glyphs (Montserrat has no block or Greek glyphs). */

@@ -166,3 +166,66 @@ export function vSliceImage(a: UIImage, props: Props<Frame> = {}): HSlice {
 	];
 	return { frame: holder, strips };
 }
+
+/** A vertical slice whose middle band repeats instead of stretching. */
+export interface VRepeat extends HSlice {
+	/** Make sure enough band copies exist for a holder `height` design px tall. Call after resizing. */
+	fit(height: number): void;
+}
+
+/**
+ * Like vSliceImage, but the middle band is stacked copies at natural height inside a clipping frame,
+ * so a repeating pattern (slab scanlines) stays crisp at any height. Copies are made once, on demand.
+ * The band height in PNG px should be a whole number of pattern periods.
+ */
+export function vRepeatImage(a: UIImage, props: Props<Frame> = {}): VRepeat {
+	const slice = a.slice ?? new Rect(0, 0, a.px.X, a.px.Y);
+	const capT = slice.Min.Y;
+	const capB = a.px.Y - slice.Max.Y;
+	const band = slice.Max.Y - capT;
+	const w = a.px.X / a.scale;
+	const bandH = band / a.scale;
+	const holder = frame({ Size: UDim2.fromOffset(w, a.px.Y / a.scale), ...props });
+	const strip = (name: string, srcY: number, srcH: number, extra: Props<ImageLabel>) =>
+		make("ImageLabel", {
+			...imageBase(a),
+			Name: name,
+			ScaleType: Enum.ScaleType.Stretch,
+			ImageRectOffset: new Vector2(0, srcY),
+			ImageRectSize: new Vector2(a.px.X, srcH),
+			...extra,
+		});
+	const middle = frame({
+		Name: "Middle",
+		ClipsDescendants: true,
+		Position: UDim2.fromOffset(0, capT / a.scale),
+		Size: new UDim2(0, w, 1, -(capT + capB) / a.scale),
+		Parent: holder,
+	});
+	const strips = [
+		strip("CapT", 0, capT, { Size: UDim2.fromOffset(w, capT / a.scale), Parent: holder }),
+		strip("CapB", slice.Max.Y, capB, {
+			AnchorPoint: new Vector2(0, 1),
+			Position: UDim2.fromScale(0, 1),
+			Size: UDim2.fromOffset(w, capB / a.scale),
+			Parent: holder,
+		}),
+	];
+	let copies = 0;
+	return {
+		frame: holder,
+		strips,
+		fit(height: number) {
+			const need = math.ceil(math.max(0, height - (capT + capB) / a.scale) / bandH);
+			for (; copies < need; copies++) {
+				strips.push(
+					strip(`Band${copies + 1}`, capT, band, {
+						Position: UDim2.fromOffset(0, copies * bandH),
+						Size: UDim2.fromOffset(w, bandH),
+						Parent: middle,
+					}),
+				);
+			}
+		},
+	};
+}

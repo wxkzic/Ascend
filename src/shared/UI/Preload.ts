@@ -7,6 +7,7 @@ import { Assets, UIImage } from "./Assets";
 import { uri } from "./Builder";
 import { TextRoles } from "./Theme";
 import { UILog } from "./Log";
+import { checkTextScale } from "./SystemWindow/TextMetrics";
 
 interface Entry {
 	readonly name: string;
@@ -88,5 +89,7 @@ export function preloadUI(): void {
 		ContentProvider.PreloadAsync(fonts.map((f) => f.instance));
 		UILog.debug(`preload fonts done: ${fonts.size()} Montserrat faces`);
 		for (const f of fonts) f.instance.Destroy();
+		// Fonts are in: confirm the menu text size factor (warns only if Roblox disagrees).
+		checkTextScale();
 	});
 }

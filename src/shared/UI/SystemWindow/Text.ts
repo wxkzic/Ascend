@@ -71,12 +71,43 @@ export function measureText(role: TextRole, text: string): Vector2 {
 	return result;
 }
 
-/** UPPERCASE with thin spaces between letters (Roblox has no tracking). */
-export function tracked(text: string): string {
-	const thin = utf8.char(0x2009);
+/** Montserrat's thin (U+2009) and hair (U+200A) space widths in em (Roblox's font files). */
+const THIN_EM = 0.134;
+const HAIR_EM = 0.1;
+const gapCache = new Map<number, string>();
+
+/** The thin / hair space mix closest to `em` of letter-spacing ("" below half a hair space). */
+function letterGap(em: number): string {
+	const cached = gapCache.get(em);
+	if (cached !== undefined) return cached;
+	let best = [math.huge, 0, 0];
+	for (let thin = 0; thin <= 3; thin++)
+		for (let hair = 0; hair <= 3; hair++) {
+			const err = math.abs(thin * THIN_EM + hair * HAIR_EM - em);
+			if (err < best[0]) best = [err, thin, hair];
+		}
+	const gap = string.rep(utf8.char(0x2009), best[1]) + string.rep(utf8.char(0x200a), best[2]);
+	gapCache.set(em, gap);
+	return gap;
+}
+
+/**
+ * Letter-spacing for Roblox (no tracking property): `em` of space between letters, as thin / hair spaces.
+ * `trailing`: also after the last letter, as CSS does, so centred / right-aligned text sits where the
+ * mockup puts it (CSS shifts the ink left by the spacing, or half of it when centred).
+ * Single-line text only: these spaces are line-break opportunities.
+ */
+export function spaced(text: string, em: number, trailing = false): string {
+	const gap = letterGap(em);
+	if (gap === "") return text;
 	const out: string[] = [];
-	for (const [, code] of utf8.codes(text.upper())) out.push(utf8.char(code));
-	return out.join(thin);
+	for (const [, code] of utf8.codes(text)) out.push(utf8.char(code));
+	return out.join(gap) + (trailing && out.size() > 0 ? gap : "");
+}
+
+/** UPPERCASE with letter-spacing (default one thin space ≈ 0.134 em, the notification title). */
+export function tracked(text: string, em = THIN_EM, trailing = false): string {
+	return spaced(text.upper(), em, trailing);
 }
 
 /** `.bx` backing: 9-slice image behind the element, grown by its pad on every side. */
@@ -122,6 +153,8 @@ export interface TitleBoxOptions {
 	readonly minWidth?: number;
 	readonly height?: number;
 	readonly role?: TextRole;
+	/** CSS trailing letter-space after the last letter (menu title), see `spaced`. */
+	readonly trailingTracking?: boolean;
 }
 
 export function titleBox(opts: TitleBoxOptions = {}): TitleBox {
@@ -158,7 +191,7 @@ export function titleBox(opts: TitleBoxOptions = {}): TitleBox {
 	return {
 		box,
 		set(text: string) {
-			const t = tracked(text);
+			const t = tracked(text, THIN_EM, opts.trailingTracking === true);
 			main.Text = t;
 			red.Text = t;
 			cyan.Text = t;

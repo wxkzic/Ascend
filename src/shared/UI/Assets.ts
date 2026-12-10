@@ -198,6 +198,13 @@ export const Assets = {
 		BarGlow: img([296, 72], 2, { id: "77493749991439", body: rect(15, 11, 281, 61), slice: rect(48, 0, 248, 72), pad: 14 }),
 		// Same for a bar fill of height 4 (EXP). Draw height 28. Slice horizontal only.
 		BarGlowThin: img([288, 56], 2, { id: "78381176627225", body: rect(14, 10, 274, 46), slice: rect(40, 0, 248, 56), pad: 12 }),
+		// Menu-size back glass (docs/ui/menu-frame-art.md): left / right halves of the back glass box, drawn
+		// side by side. Slice centre = the plain 60 px seam band x the plain 60 px middle band (nothing else stretches).
+		BackGlassL: img([846, 874], 1.5, { id: "110137810233525", body: rect(0, 0, 846, 874), slice: rect(786, 407, 846, 467) }),
+		BackGlassR: img([846, 874], 1.5, { id: "112396878043957", body: rect(0, 0, 846, 874), slice: rect(0, 407, 60, 467) }),
+		// Menu-size panel glass: left / right halves of the panel box. Same band rule.
+		PanelGlassL: img([758, 800], 1.5, { id: "107796276754978", body: rect(0, 0, 758, 800), slice: rect(698, 370, 758, 430) }),
+		PanelGlassR: img([758, 800], 1.5, { id: "111193045023728", body: rect(0, 0, 758, 800), slice: rect(0, 370, 60, 430) }),
 	},
 
 	// ===== Status =====

@@ -135,7 +135,7 @@ export class StatusWindow implements MenuWindow {
 			m.waiting = false;
 			if (r?.ok) {
 				playSound("confirm");
-				print(`[Status] confirm → ok · AP ${apBefore} → ${r.snapshot.ap}`);
+				print(`[Status] confirm → ok · SP ${apBefore} → ${r.snapshot.ap}`);
 			} else {
 				playSound("decline");
 				warn(`[Status] confirm → rejected: ${r?.reason ?? "no reply"}`);
@@ -166,7 +166,7 @@ export class StatusWindow implements MenuWindow {
 				this.refresh(false);
 				const r = this.backend.resetAll();
 				m.waiting = false;
-				print(`[Status] reset all → ${r?.ok ? "ok" : "rejected"} · AP ${r?.snapshot.ap ?? "?"}`);
+				print(`[Status] reset all → ${r?.ok ? "ok" : "rejected"} · SP ${r?.snapshot.ap ?? "?"}`);
 				if (r?.ok) m.clearPending();
 				if (r) m.apply(r.snapshot);
 				this.refresh(false);

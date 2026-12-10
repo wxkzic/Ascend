@@ -1,13 +1,14 @@
 // src/shared/UI/SystemWindow/Layers.ts
 // Builds the holographic window layers once and lays them out for a panel size.
 // Layer table and numbers: docs/ui/notification.md "Layers, back to front".
-import { Assets } from "../Assets";
+import { Assets, UIImage } from "../Assets";
 import {
 	fixedImage,
 	frame,
 	HSlice,
 	hSliceImage,
 	make,
+	vRepeatImage,
 	vSliceImage,
 	scaledImage,
 	sliceImage,
@@ -36,6 +37,17 @@ export const SLAB_GAP = 0.45 * EM;
 /** Slab body top/bottom inset from the window box: tY + bar thickness / 2 (0.29 em). */
 export const SLAB_INSET_Y = PANEL_Y - BAR_GAP + 0.29 * EM;
 const MAX_GLITCH_SLICES = 5;
+
+/** Menu-size glass art (docs/ui/menu-frame-art.md), drawn as left / right halves. */
+const M = Assets.Menu;
+
+export interface LayerOptions {
+	/**
+	 * Large window (menus): menu-size back glass and panel glass (two halves each, only their plain bands
+	 * stretch) and slabs that repeat their scanline band instead of stretching it.
+	 */
+	readonly menuArt?: boolean;
+}
 
 /** Panel art that also exists as glitch copies. */
 export interface PanelArt {
@@ -78,10 +90,12 @@ export interface WindowParts {
 	readonly echoes: ImageLabel[];
 	readonly backGlass: ImageLabel;
 	readonly ringBack: ImageLabel;
-	/** Side slabs: vertical-only slices (3 strips each) at natural width. Holder frames. */
+	/** Side slabs: vertical-only slices at natural width. Holder frames. */
 	readonly sideL: Frame;
 	readonly sideR: Frame;
 	readonly sideStrips: ImageLabel[];
+	/** Call after resizing a slab (design px height): menus add band copies. No-op for stretched slabs. */
+	readonly fitSides: (heightL: number, heightR: number) => void;
 	readonly group: CanvasGroup;
 	readonly art: PanelArt;
 	readonly sweep: ImageLabel;
@@ -93,8 +107,17 @@ export interface WindowParts {
 	readonly sparks: Frame;
 }
 
-function buildArt(parent: Instance, zGlass: number, zBorder: number): PanelArt {
-	const glass = sliceImage(S.PanelGlass, { Name: "Glass", ClipsDescendants: true, ZIndex: zGlass, Parent: parent });
+/** An image-less ImageLabel holding two Slice halves side by side, under its other children. */
+function halvesImage(left: UIImage, right: UIImage, props: Partial<WritableInstanceProperties<ImageLabel>>): ImageLabel {
+	const holder = make("ImageLabel", { BackgroundTransparency: 1, BorderSizePixel: 0, Image: "", ...props });
+	sliceImage(left, { Name: "HalfL", Size: UDim2.fromScale(0.5, 1), ZIndex: 0, Parent: holder });
+	sliceImage(right, { Name: "HalfR", Position: UDim2.fromScale(0.5, 0), Size: UDim2.fromScale(0.5, 1), ZIndex: 0, Parent: holder });
+	return holder;
+}
+
+function buildArt(parent: Instance, zGlass: number, zBorder: number, menuArt: boolean): PanelArt {
+	const glassProps = { Name: "Glass", ClipsDescendants: true, ZIndex: zGlass, Parent: parent };
+	const glass = menuArt ? halvesImage(M.PanelGlassL, M.PanelGlassR, glassProps) : sliceImage(S.PanelGlass, glassProps);
 	const fx = scaledImage(S.PanelFX, Enum.ScaleType.Crop, { Size: UDim2.fromScale(1, 1), ZIndex: 1, Parent: glass });
 	const ring = scaledImage(S.RingPanel, Enum.ScaleType.Fit, {
 		AnchorPoint: new Vector2(0.5, 0.5),
@@ -169,7 +192,7 @@ function buildBar(parent: Instance, left: typeof S.BarTopL, right: typeof S.BarT
 	};
 }
 
-export function buildLayers(parent: Instance): WindowParts {
+export function buildLayers(parent: Instance, opts: LayerOptions = {}): WindowParts {
 	const root = frame({
 		Name: "SystemWindow",
 		AnchorPoint: new Vector2(0.5, 0.5),
@@ -199,22 +222,29 @@ export function buildLayers(parent: Instance): WindowParts {
 			Parent: bodyInner,
 		}),
 	);
-	const backGlass = sliceImage(S.BackGlass, {
-		Name: "BackGlass",
-		ClipsDescendants: true,
-		ZIndex: 3,
-		Parent: bodyInner,
-	});
+	const backProps = { Name: "BackGlass", ClipsDescendants: true, ZIndex: 3, Parent: bodyInner };
+	const backGlass = opts.menuArt
+		? halvesImage(M.BackGlassL, M.BackGlassR, backProps)
+		: sliceImage(S.BackGlass, backProps);
 	const ringBack = scaledImage(S.RingBack, Enum.ScaleType.Fit, {
 		AnchorPoint: new Vector2(0.5, 0.5),
 		ImageTransparency: 0.78,
 		Parent: backGlass,
 	});
-	const sliceL = vSliceImage(S.SideL, { Name: "SideL", ZIndex: 4, Parent: bodyInner });
-	const sliceR = vSliceImage(S.SideR, { Name: "SideR", ZIndex: 4, Parent: bodyInner });
+	// Method signature (not a function property): VRepeat.fit is a method, so roblox-ts must pass `self`.
+	const slab = (a: UIImage, name: string): HSlice & { fit?(height: number): void } => {
+		const props = { Name: name, ZIndex: 4, Parent: bodyInner };
+		return opts.menuArt ? vRepeatImage(a, props) : vSliceImage(a, props);
+	};
+	const sliceL = slab(S.SideL, "SideL");
+	const sliceR = slab(S.SideR, "SideR");
 	const sideL = sliceL.frame;
 	const sideR = sliceR.frame;
 	const sideStrips = [...sliceL.strips, ...sliceR.strips];
+	const fitSides = (hL: number, hR: number) => {
+		sliceL.fit?.(hL);
+		sliceR.fit?.(hR);
+	};
 
 	const group = make("CanvasGroup", {
 		Name: "PanelGroup",
@@ -225,7 +255,7 @@ export function buildLayers(parent: Instance): WindowParts {
 		ZIndex: 5,
 		Parent: bodyInner,
 	});
-	const art = buildArt(group, 1, 3);
+	const art = buildArt(group, 1, 3, opts.menuArt === true);
 	const sweep = scaledImage(S.ScanSweep, Enum.ScaleType.Stretch, {
 		ImageTransparency: 0.945,
 		ZIndex: 4,
@@ -244,7 +274,7 @@ export function buildLayers(parent: Instance): WindowParts {
 			Parent: group,
 		});
 		const inner = frame({ Size: UDim2.fromScale(1, 1), Parent: clip });
-		slices.push({ clip, inner, art: buildArt(inner, 1, 3) });
+		slices.push({ clip, inner, art: buildArt(inner, 1, 3, opts.menuArt === true) });
 	}
 	const tints = [Colors.FringeRed, Colors.FringeCyan].map((color) =>
 		sliceImage(S.Border, { ImageColor3: color, ImageTransparency: 0.6, Visible: false, ZIndex: 7, Parent: group }),
@@ -264,6 +294,7 @@ export function buildLayers(parent: Instance): WindowParts {
 		sideL,
 		sideR,
 		sideStrips,
+		fitSides,
 		group,
 		art,
 		sweep,

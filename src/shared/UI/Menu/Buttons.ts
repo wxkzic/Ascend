@@ -6,6 +6,7 @@ import { make } from "../Builder";
 import { playSound } from "../Sounds";
 import { Colors, Ease, TextRole, TextRoles, Time, tween } from "../Theme";
 import { boxBacking, cursorOver } from "../SystemWindow/Text";
+import { crispBox } from "./CrispBox";
 import { MenuDebug } from "./MenuDebug";
 import { menuText, MenuText } from "./Parts";
 
@@ -21,7 +22,10 @@ export interface MenuButton {
 /** Whole button at 35 % when disabled. */
 const DISABLED = 0.65;
 
-/** Box button: Shared_Box (danger: Menu_BtnDanger), hover image, press scale 0.96, disabled at 35 %. */
+/**
+ * Box button: Shared_Box + hover image, or for `danger` (mockup `.rall`) a crisp 1 px pink line drawn with
+ * UIStroke, transparent fill, red hover fill. Press scale 0.96, disabled at 35 %.
+ */
 export function menuButton(
 	name: string,
 	kind: MenuButtonKind,
@@ -38,19 +42,27 @@ export function menuButton(
 		Size: UDim2.fromOffset(size.X, size.Y),
 	});
 	const scale = make("UIScale", { Parent: button });
-	const rest = kind === "danger" ? Assets.Menu.BtnDanger : Assets.Shared.Box;
-	const over = kind === "danger" ? Assets.Menu.BtnDangerHover : Assets.Shared.BoxHover;
-	const backing = boxBacking(button, rest);
-	const hover = boxBacking(button, over);
-	hover.ImageTransparency = 1;
-	MenuDebug.image(`${name}.Box`, backing, rest);
+	let showHover: (on: boolean) => void;
+	let setOpacity: (a: number) => void;
+	if (kind === "danger") {
+		const box = crispBox(button, { line: Colors.DangerLine, lineTransparency: 0.45, hover: Colors.Danger, hoverAlpha: 0.14 });
+		showHover = (on) => box.setHover(on);
+		setOpacity = (a) => box.setOpacity(a);
+	} else {
+		const backing = boxBacking(button, Assets.Shared.Box);
+		const hover = boxBacking(button, Assets.Shared.BoxHover);
+		hover.ImageTransparency = 1;
+		MenuDebug.image(`${name}.Box`, backing, Assets.Shared.Box);
+		showHover = (on) => tween(hover, Ease.out(Time.hover), { ImageTransparency: on ? 0 : 1 });
+		setOpacity = (a) => (backing.ImageTransparency = 1 - a);
+	}
+	// Centred on the button box, which is exactly where the line / box art is drawn.
 	const t = menuText(role, { Size: UDim2.fromScale(1, 1), ZIndex: 2, Parent: button });
 	t.setPlain(text);
 
 	let enabled = true;
 	let hovered = false;
-	const paint = () =>
-		tween(hover, Ease.out(Time.hover), { ImageTransparency: enabled && hovered ? 0 : 1 });
+	const paint = () => showHover(enabled && hovered);
 	button.MouseEnter.Connect(() => {
 		hovered = true;
 		if (!enabled) return;
@@ -76,7 +88,7 @@ export function menuButton(
 		setEnabled(on: boolean) {
 			if (on === enabled) return;
 			enabled = on;
-			backing.ImageTransparency = on ? 0 : DISABLED;
+			setOpacity(on ? 1 : 1 - DISABLED);
 			t.label.TextTransparency = on ? 0 : DISABLED;
 			if (on) hovered = cursorOver(button);
 			paint();
@@ -113,7 +125,7 @@ export function squareButton(name: string, text: string, onClick: () => void): S
 		Transparency: 0.4,
 		Parent: button,
 	});
-	const t = menuText(TextRoles.SmallBold, { Size: UDim2.fromScale(1, 1), ZIndex: 2, Parent: button });
+	const t = menuText(TextRoles.SquareButton, { Size: UDim2.fromScale(1, 1), ZIndex: 2, Parent: button });
 	t.setPlain(text);
 
 	let enabled = true;

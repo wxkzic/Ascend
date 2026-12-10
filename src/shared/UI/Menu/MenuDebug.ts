@@ -40,6 +40,12 @@ export const MenuDebug = {
 	image(name: string, img: ImageLabel, asset: UIImage): void {
 		images.push({ name, img, asset });
 	},
+	/** Registered boxes inside one window (outlined by the debug overlay). */
+	boxesUnder(root: GuiObject): GuiObject[] {
+		const out: GuiObject[] = [];
+		for (const b of boxes) if (b.gui.IsDescendantOf(root)) out.push(b.gui);
+		return out;
+	},
 	/** Print every registered box and image under `root` (one window). */
 	print(title: string, root: GuiObject, content: GuiObject, scale: number): void {
 		const out: string[] = [`[${title}] layout (design px; targets from docs/ui/status.md, ±1 is OK)`];

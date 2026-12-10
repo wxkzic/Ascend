@@ -42,6 +42,8 @@ export const Strings = {
 	Menu: {
 		/** Detail card title prefix for items (Inventory / Equipment). */
 		itemPrefix: "ITEM: ",
+		/** Close button glyph (U+00D7, in Montserrat). */
+		close: "×",
 	},
 
 	/** Status window. {n} = a number the game fills in. */
@@ -56,7 +58,8 @@ export const Strings = {
 		fatigue: "FATIGUE",
 		/** Stat key in a row, {k} = STR, VIT, … */
 		statKey: "{k}:",
-		availablePoints: "Available Ability Points",
+		/** Caption under the stat points number: two centred lines, broken like the mockup ("Available / …"). */
+		availablePoints: ["Available", "Stat Points"],
 		resetAll: "Reset all stats",
 		reset: "Reset",
 		confirm: "Confirm",
@@ -102,7 +105,7 @@ export const Strings = {
 		resetPrompt: {
 			lines: [
 				"Reset all stats?",
-				`${red("{n} ability points")} will return to the pool.`,
+				`${red("{n} stat points")} will return to the pool.`,
 				"This cannot be undone.",
 			],
 			reset: "Reset",

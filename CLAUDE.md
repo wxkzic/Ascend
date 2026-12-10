@@ -51,7 +51,7 @@ If a PNG's colours or opacity don't match the mockup, report it instead of corre
 ## Status
 - [x] Shared base + System notification
 - [ ] Combat HUD
-- [ ] Status
+- [x] Status
 - [ ] Inventory / Equipment
 - [ ] Skill Tree
 

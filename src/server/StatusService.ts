@@ -118,7 +118,7 @@ remotes.statusSpend.OnServerInvoke = (player, raw): SpendResult => {
 	for (const k of STATS) base[k] += check.spend[k];
 	s.base = base as StatBlock;
 	s.ap -= spent;
-	print(`[Status/server] ${player.Name} spent ${spent} AP → ${s.ap} left`);
+	print(`[Status/server] ${player.Name} spent ${spent} SP → ${s.ap} left`);
 	return { ok: true, snapshot: snapshot(s) };
 };
 
@@ -132,7 +132,7 @@ remotes.statusReset.OnServerInvoke = (player): ResetResult => {
 	if (refund <= 0) return { ok: false, snapshot: snapshot(s) };
 	s.base = statBlock(START_STAT);
 	s.ap += refund;
-	print(`[Status/server] ${player.Name} reset stats: ${refund} AP refunded → ${s.ap}`);
+	print(`[Status/server] ${player.Name} reset stats: ${refund} SP refunded → ${s.ap}`);
 	return { ok: true, snapshot: snapshot(s) };
 };
 
@@ -142,7 +142,7 @@ Players.PlayerRemoving.Connect((player) => {
 });
 
 export const StatusService = {
-	/** Add EXP; levels up while exp ≥ expMax (3 AP, HP/MP refilled, fatigue 0, one level-up notification each). */
+	/** Add EXP; levels up while exp ≥ expMax (3 SP, HP/MP refilled, fatigue 0, one level-up notification each). */
 	grantExp(player: Player, amount: number): void {
 		if (amount <= 0 || amount % 1 !== 0) return;
 		const s = get(player);
@@ -158,11 +158,11 @@ export const StatusService = {
 			ups++;
 			levelUpPlayer(player);
 		}
-		print(`[Status/server] ${player.Name} +${amount} EXP · ${ups} level(s) → level ${s.level}, AP ${s.ap}`);
+		print(`[Status/server] ${player.Name} +${amount} EXP · ${ups} level(s) → level ${s.level}, SP ${s.ap}`);
 		push(player);
 	},
 
-	/** Studio test: the mockup's state (level 18, Gate Walker, HP 72 %, MP 90 %, AP 5). */
+	/** Studio test: the mockup's state (level 18, Gate Walker, HP 72 %, MP 90 %, SP 5). */
 	setDemo(player: Player): void {
 		states.set(player, {
 			level: 18,

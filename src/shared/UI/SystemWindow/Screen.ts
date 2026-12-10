@@ -1,6 +1,6 @@
 // src/shared/UI/SystemWindow/Screen.ts
 // The System ScreenGui: one UIScale root, world dim, penalty vignette and the queue badge.
-import { Lighting, Players, Workspace } from "@rbxts/services";
+import { GuiService, Lighting, Players, Workspace } from "@rbxts/services";
 import { Assets } from "../Assets";
 import { frame, make, sliceImage } from "../Builder";
 import { fill, Strings } from "../Strings";
@@ -128,6 +128,17 @@ export const Screen = {
 	safeSize(): Vector2 {
 		const abs = Screen.get().gui.AbsoluteSize;
 		return new Vector2(abs.X / scale, abs.Y / scale);
+	},
+	/**
+	 * Design px to move a window up so it is centred on the whole screen instead of the area below
+	 * the top bar (this gui respects the inset). Capped so the window's visible top (`visibleTop` px
+	 * below its box) never goes under the top bar.
+	 */
+	centreShift(windowH: number, visibleTop: number): number {
+		const [topLeft, bottomRight] = GuiService.GetGuiInset();
+		const shift = (topLeft.Y - bottomRight.Y) / 2 / scale;
+		const room = (Screen.safeSize().Y - windowH) / 2 + visibleTop;
+		return math.clamp(shift, 0, math.max(room, 0));
 	},
 	/** World dim (blur + darken). `owner` lets a notification and a menu hold it independently. */
 	setDim(on: boolean, owner = "notification") {

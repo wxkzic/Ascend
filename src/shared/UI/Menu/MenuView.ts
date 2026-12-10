@@ -5,10 +5,12 @@ import { Assets } from "../Assets";
 import { frame, make, sliceImage } from "../Builder";
 import { UILog } from "../Log";
 import { playSound } from "../Sounds";
-import { Colors, Ease, TextRoles, Time, tween } from "../Theme";
+import { Strings } from "../Strings";
+import { Colors, TextRoles } from "../Theme";
 import { Screen } from "../SystemWindow/Screen";
-import { boxBacking, centredIcon, cursorOver, TitleBox, titleBox } from "../SystemWindow/Text";
+import { cursorOver, TitleBox, titleBox } from "../SystemWindow/Text";
 import { WindowFrame } from "../SystemWindow/WindowFrame";
+import { crispBox } from "./CrispBox";
 import { MenuDebug } from "./MenuDebug";
 import { menuText, MenuText } from "./Parts";
 
@@ -16,6 +18,9 @@ const PAD_TOP = 19;
 const PAD_SIDE = 26;
 const PAD_BOTTOM = 21;
 const HEADER_H = 48;
+/** Close button size and y (vertically centred in the 48 header). */
+const CLOSE = 36;
+const CLOSE_Y = (HEADER_H - CLOSE) / 2;
 const HEADER_GAP = 16;
 export const MENU_BODY_H = 429;
 const COLUMN_GAP = 22;
@@ -58,18 +63,22 @@ export class MenuView {
 	private readonly tabs = new Map<string, TabParts>();
 	private selectedTab?: string;
 	private opens = 0;
-	private loggedDebug = false;
 
 	constructor(readonly spec: MenuSpec) {
 		const pw = PAD_SIDE * 2 + spec.mainWidth + COLUMN_GAP + SIDE_W;
 		const ph = PAD_TOP + HEADER_H + HEADER_GAP + MENU_BODY_H + PAD_BOTTOM;
 		this.panel = new Vector2(pw, ph);
-		this.frame = new WindowFrame(`Menu_${spec.name}`, pw);
+		this.frame = new WindowFrame(`Menu_${spec.name}`, pw, { menuArt: true });
+		// Fixed content: never clamp the panel (it scales down evenly on a too-short screen instead).
+		this.frame.keepSize();
 		this.frame.setPanelHeight(ph);
-		if (this.frame.panelSize().Y !== ph)
-			UILog.warn(`[${spec.name}] panel clamped to ${this.frame.panelSize().Y} (wanted ${ph}): screen too short`);
-		// Menus sit below System notifications.
+		// `/sysui debug` (shared WindowFrame overlay + logs): this menu's spec boxes and images.
+		const root = this.frame.parts.root;
+		this.frame.debugBoxes = () => MenuDebug.boxesUnder(root);
+		this.frame.onDebugLog = () => MenuDebug.print(spec.name, root, this.frame.content, this.frame.scale());
+		// Menus sit below System notifications, centred on the whole screen.
 		this.frame.parts.root.ZIndex = 0;
+		this.frame.centreOnScreen();
 
 		const inner = frame({
 			Name: "Inner",
@@ -78,7 +87,7 @@ export class MenuView {
 			Parent: this.frame.content,
 		});
 		const header = frame({ Name: "Header", Size: new UDim2(1, 0, 0, HEADER_H), Parent: inner });
-		this.title = titleBox({ minWidth: 170, height: HEADER_H, role: TextRoles.MenuTitle });
+		this.title = titleBox({ minWidth: 170, height: HEADER_H, role: TextRoles.MenuTitle, trailingTracking: true });
 		this.title.box.Parent = header;
 		this.title.set(spec.title);
 		this.frame.glitch.onGlitch = (active) => this.title.setFringe(active ? 2 : 1);
@@ -121,26 +130,49 @@ export class MenuView {
 		MenuDebug.box("side column", this.side, this.main, [spec.mainWidth + COLUMN_GAP, 0, SIDE_W, MENU_BODY_H]);
 	}
 
+	/**
+	 * Close (mockup `.mx.bx`): 36 × 36, kept square. Drawn crisp at any UIScale: the `.bx` line, fringe and
+	 * corner marks are 1 px instances (CrispBox), the X is a font glyph (Theme CloseGlyph), no scaled PNG.
+	 */
 	private buildClose(header: Frame) {
 		const button = make("TextButton", {
 			Name: "Close",
 			AnchorPoint: new Vector2(1, 0),
-			Position: new UDim2(1, 0, 0, 6),
-			Size: UDim2.fromOffset(36, 36),
+			Position: new UDim2(1, 0, 0, CLOSE_Y),
+			Size: UDim2.fromOffset(CLOSE, CLOSE),
 			BackgroundTransparency: 1,
 			AutoButtonColor: false,
 			Text: "",
 			Parent: header,
 		});
-		MenuDebug.image("close.Box", boxBacking(button), Assets.Shared.Box);
-		const hover = boxBacking(button, Assets.Shared.BoxHover);
-		hover.ImageTransparency = 1;
-		MenuDebug.image("close.Icon", centredIcon(Assets.Menu.IconClose, 24, button), Assets.Menu.IconClose);
+		make("UIAspectRatioConstraint", { AspectRatio: 1, Parent: button });
+		const box = crispBox(button, {
+			line: Colors.Line,
+			lineTransparency: 0.18,
+			glass: true,
+			fringe: true,
+			hover: Colors.SquareHover,
+			hoverAlpha: 0.22,
+		});
+		// The glyph's line (40) is taller than the button: a 40 × 40 label centred on it, so the label holds its
+		// line and the "×" ink (centred in Montserrat's line box) lands on the button centre.
+		const g = TextRoles.CloseGlyph.size;
+		const glyph = menuText(TextRoles.CloseGlyph, {
+			Name: "X",
+			AnchorPoint: new Vector2(0.5, 0.5),
+			Position: UDim2.fromScale(0.5, 0.5),
+			Size: UDim2.fromOffset(g, g),
+			ZIndex: 2,
+			Parent: button,
+		});
+		glyph.setPlain(Strings.Menu.close);
+		MenuDebug.box("close", button, header, [this.panel.X - PAD_SIDE * 2 - CLOSE, CLOSE_Y, CLOSE, CLOSE]);
+		MenuDebug.box("close X", glyph.label, button, [(CLOSE - g) / 2, (CLOSE - g) / 2, g, g]);
 		button.MouseEnter.Connect(() => {
-			tween(hover, Ease.out(Time.hover), { ImageTransparency: 0 });
+			box.setHover(true);
 			playSound("hover");
 		});
-		button.MouseLeave.Connect(() => tween(hover, Ease.out(Time.hover), { ImageTransparency: 1 }));
+		button.MouseLeave.Connect(() => box.setHover(false));
 		button.Activated.Connect(() => this.onCloseClicked?.());
 	}
 
@@ -148,7 +180,7 @@ export class MenuView {
 		const row = frame({
 			Name: "Tabs",
 			AnchorPoint: new Vector2(1, 0.5),
-			Position: new UDim2(1, -(36 + 11), 0.5, 0),
+			Position: new UDim2(1, -(CLOSE + 11), 0.5, 0),
 			Size: UDim2.fromOffset(0, 36),
 			AutomaticSize: Enum.AutomaticSize.X,
 			Parent: header,
@@ -235,11 +267,14 @@ export class MenuView {
 		if (restore) UILog.debug(`[${name}] restore`);
 		else {
 			this.opens++;
-			print(`[${name}] open ${this.panel.X} × ${this.panel.Y} (${this.opens === 1 ? "build" : "reuse"})`);
+			const size = this.frame.panelSize();
+			const k = this.frame.scale() / Screen.scale();
+			const fit = k < 1 ? ` · scaled ${string.format("%.3f", k)} to fit` : "";
+			print(`[${name}] open ${size.X} × ${size.Y} (${this.opens === 1 ? "build" : "reuse"})${fit}`);
 		}
 		Screen.setDim(true, "menu");
 		playSound("open");
-		this.frame.open(() => this.logDebug());
+		this.frame.open(() => {});
 	}
 
 	/** Fold away under a notification: close motion, state kept. */
@@ -254,14 +289,5 @@ export class MenuView {
 		Screen.setDim(false, "menu");
 		task.delay(0.07, () => playSound("close"));
 		this.frame.close(onDone);
-	}
-
-	private logDebug() {
-		if (this.loggedDebug || !UILog.isDebug()) return;
-		this.loggedDebug = true;
-		// Wait for the split + flicker to settle so the boxes are final.
-		task.delay(0.15, () =>
-			MenuDebug.print(this.spec.name, this.frame.parts.root, this.frame.content, Screen.scale()),
-		);
 	}
 }

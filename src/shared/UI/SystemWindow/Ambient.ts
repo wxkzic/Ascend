@@ -43,6 +43,8 @@ interface Pulse {
 export interface Geometry {
 	panelW: number;
 	panelH: number;
+	/** Rest Y offset of the window centre in design px (menus: moved up to centre on the whole screen). */
+	offsetY: number;
 }
 
 export class Ambient {
@@ -133,13 +135,7 @@ export class Ambient {
 				Position: UDim2.fromOffset(0, this.geo.panelH),
 			});
 		}
-		const root = this.parts.root;
-		if (AmbientFlags.idleBob) {
-			root.Position = new UDim2(0.5, 0, 0.5, -2);
-			this.bobTween = this.loop(root, Time.idleBobPeriod / 2, true, { Position: new UDim2(0.5, 0, 0.5, 2) });
-		} else {
-			root.Position = UDim2.fromScale(0.5, 0.5);
-		}
+		this.startBob();
 		UILog.debug(`ambient: parallax ${AmbientFlags.parallax ? "on" : "off"}, idle bob ${AmbientFlags.idleBob ? "on" : "off"}`);
 
 		UILog.debug(
@@ -147,6 +143,26 @@ export class Ambient {
 		);
 		this.conn = RunService.RenderStepped.Connect((dt) => this.step(dt));
 		Ambient.connections++;
+	}
+
+	/** Idle bob ±2 px around the rest position (or just the rest position when the bob is off). */
+	private startBob() {
+		const root = this.parts.root;
+		const y = this.geo.offsetY;
+		this.bobTween?.Cancel();
+		this.bobTween = undefined;
+		if (AmbientFlags.idleBob) {
+			root.Position = new UDim2(0.5, 0, 0.5, y - 2);
+			this.bobTween = this.loop(root, Time.idleBobPeriod / 2, true, { Position: new UDim2(0.5, 0, 0.5, y + 2) });
+		} else {
+			root.Position = new UDim2(0.5, 0, 0.5, y);
+		}
+	}
+
+	/** The rest position changed (screen resize): restart the bob around it, or just move there. */
+	recentre(): void {
+		if (this.conn) this.startBob();
+		else this.parts.root.Position = new UDim2(0.5, 0, 0.5, this.geo.offsetY);
 	}
 
 	private loop<T extends GuiObject>(
@@ -176,7 +192,7 @@ export class Ambient {
 			p.big.Visible = false;
 			p.small.Visible = false;
 		}
-		this.parts.root.Position = UDim2.fromScale(0.5, 0.5);
+		this.parts.root.Position = new UDim2(0.5, 0, 0.5, this.geo.offsetY);
 		// Back to the rest pose so a later Effects = Off window doesn't keep an old parallax offset.
 		this.mx = 0;
 		this.my = 0;

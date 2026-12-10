@@ -34,9 +34,12 @@ export class NotifyView {
 	private readonly actions: Frame;
 	private actionsH = 0;
 	private loggedPitch = false;
+	/** The current body's own list resizer (rewards), so the body fits without scrolling. */
+	private fitBody?: (room: number, bodyH: number) => number;
 
 	constructor() {
 		this.frame = new WindowFrame("SystemNotification", PANEL_W);
+		this.frame.centreOnScreen();
 		const content = this.frame.content;
 		make("UIPadding", {
 			PaddingTop: new UDim(0, PAD_TOP),
@@ -106,6 +109,7 @@ export class NotifyView {
 		if (hasTitle) this.title.set(data.title ?? "");
 
 		const result = buildBody(this.body, n);
+		this.fitBody = result.fitBody;
 		this.body.CanvasPosition = Vector2.zero;
 
 		for (const c of this.actions.GetChildren()) c.Destroy();
@@ -143,10 +147,13 @@ export class NotifyView {
 		}
 	}
 
-	/** Size the panel to the content (min 176, max safe area); the body scrolls past that. */
+	/**
+	 * Size the panel to the content (min 176, max safe area). A body with its own list (rewards) shrinks
+	 * the list first; only if it still doesn't fit does the whole body scroll.
+	 */
 	fit(): void {
 		const scale = Screen.scale();
-		const bodyH = math.ceil(this.bodyList.AbsoluteContentSize.Y / scale);
+		let bodyH = math.ceil(this.bodyList.AbsoluteContentSize.Y / scale);
 		const fixed =
 			PAD_TOP +
 			PAD_BOTTOM +
@@ -154,9 +161,13 @@ export class NotifyView {
 			(this.actions.Visible ? ACTIONS_GAP + this.actionsH : 0);
 		const max = this.frame.maxPanelHeight();
 		const room = max - fixed;
+		if (this.fitBody) bodyH = math.ceil(this.fitBody(room, bodyH));
 		const visibleBody = math.min(bodyH, room);
 		this.body.Size = new UDim2(1, 0, 0, visibleBody);
-		this.body.ScrollingEnabled = bodyH > room;
+		const scrolls = bodyH > room;
+		this.body.ScrollingEnabled = scrolls;
+		this.body.ScrollBarThickness = scrolls ? 4 : 0;
+		if (!scrolls) this.body.CanvasPosition = Vector2.zero;
 		this.frame.setPanelHeight(fixed + visibleBody);
 		this.logPitch();
 	}

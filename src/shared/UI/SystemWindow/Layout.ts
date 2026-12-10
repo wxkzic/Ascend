@@ -144,6 +144,7 @@ export function layoutLayers(p: WindowParts, pw: number, ph: number, m: Motion):
 
 	placeBody(p.sideL, S.SideL, t.slabL[0], t.slabL[1], t.slabL[2], t.slabL[3]);
 	placeBody(p.sideR, S.SideR, t.slabR[0], t.slabR[1], t.slabR[2], t.slabR[3]);
+	p.fitSides(p.sideL.Size.Y.Offset, p.sideR.Size.Y.Offset);
 
 	p.group.Size = glowBox;
 	layoutArt(p.art, pw, ph);

@@ -10,6 +10,7 @@ import { Screen } from "./Screen";
 import { Typewriter } from "./Typewriter";
 import type { MenuHost, NotificationState, NotifyChoice, NotifyOptions } from "./Types";
 import { UILog } from "../Log";
+import { WindowFrame } from "./WindowFrame";
 
 export * from "./Types";
 export { WindowFrame } from "./WindowFrame";
@@ -76,7 +77,6 @@ function show(n: NotificationState) {
 	const v = view ?? new NotifyView();
 	view = v;
 	UILog.debug(firstBuild ? "build notification window" : "reuse notification window");
-	if (firstBuild && debugOn) v.frame.setDebug(true);
 
 	Screen.setDim(true);
 	v.frame.prepare();
@@ -218,12 +218,12 @@ function setMenuHost(host: MenuHost | undefined): void {
 	menuHost = host;
 }
 
-/** Layout debug overlay (target bar lines + layer outlines). Off by default. */
+/** Layout debug overlay (target bar lines, layer and text outlines) + layout logs on every System window. Off by default. */
 function setDebug(on: boolean): void {
 	debugOn = on;
 	UILog.setDebug(on);
-	if (view) view.frame.setDebug(on);
-	else print(`[SystemUI] debug overlay ${on ? "on" : "off"} (applies when the window is built)`);
+	// Every System window (notification, Status, later menus), including ones built after this.
+	WindowFrame.setDebugAll(on);
 }
 
 export const SystemWindow = {

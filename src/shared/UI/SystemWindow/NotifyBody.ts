@@ -16,6 +16,11 @@ export interface BodyResult {
 	readonly lines: RichLine[];
 	/** Line holding "[timer]", if any. */
 	readonly timer?: RichLine;
+	/**
+	 * Resize the body's own scrolling list (rewards) so the body fits `room` design px, given the body's
+	 * current laid-out height. Returns the body height after the resize. Idempotent: grows back when room allows.
+	 */
+	readonly fitBody?: (room: number, bodyH: number) => number;
 }
 
 class BodyBuilder {
@@ -142,28 +147,26 @@ function buildQuest(b: BodyBuilder, n: QuestNotify) {
 
 // Rewards list (mockup .grp / .row, 18 px em): group 375 wide, padding 12 / 26, rows 8 apart with 8 inside the
 // padding, row padding 2 / 17. Rows are one Body line (pitch 35) tall. Height fits the rows up to REWARD_MAX_ROWS,
-// then the list scrolls. No AutomaticSize and no UIListLayout next to a `.bx` backing: the layout would
-// treat the backing as a row and the backing's size feeds back into the auto height.
+// then the list scrolls. When the window would be taller than the screen allows, the list shows fewer whole
+// rows (down to REWARD_MIN_ROWS) so the lines above and below stay visible and only the list scrolls.
+// No AutomaticSize and no UIListLayout next to a `.bx` backing: the layout would treat the backing as a row
+// and the backing's size feeds back into the auto height.
 const REWARD_W = 375;
 const REWARD_PAD_X = 26;
 const REWARD_PAD_Y = 12 + 8;
 const REWARD_ROW_H = 35 + 2 * 2;
 const REWARD_GAP = 8;
 const REWARD_MAX_ROWS = 5;
+const REWARD_MIN_ROWS = 2;
 
 const rewardListH = (rows: number) =>
 	REWARD_PAD_Y * 2 + rows * REWARD_ROW_H + math.max(rows - 1, 0) * REWARD_GAP;
 
-function buildRewards(b: BodyBuilder, n: RewardsNotify) {
+function buildRewards(b: BodyBuilder, n: RewardsNotify): BodyResult["fitBody"] {
 	for (const l of n.lines) b.line(TextRoles.Body, l);
 	b.gap(17);
 	const count = n.items.size();
-	const scrolls = count > REWARD_MAX_ROWS;
-	const group = b.box(REWARD_W, {
-		Name: "Rewards",
-		Size: UDim2.fromOffset(REWARD_W, rewardListH(math.min(count, REWARD_MAX_ROWS))),
-		AutomaticSize: Enum.AutomaticSize.None,
-	});
+	const group = b.box(REWARD_W, { Name: "Rewards", AutomaticSize: Enum.AutomaticSize.None });
 	boxBacking(group);
 	// Full group size so row backings (pad 24) aren't clipped at the sides; the padding insets the rows.
 	const list = make("ScrollingFrame", {
@@ -173,13 +176,24 @@ function buildRewards(b: BodyBuilder, n: RewardsNotify) {
 		Size: UDim2.fromScale(1, 1),
 		CanvasSize: UDim2.fromOffset(0, rewardListH(count)),
 		ScrollingDirection: Enum.ScrollingDirection.Y,
-		ScrollingEnabled: scrolls,
-		ScrollBarThickness: scrolls ? 4 : 0,
 		ScrollBarImageColor3: Colors.GlowCyan,
 		ScrollBarImageTransparency: 0.6,
 		ZIndex: 1,
 		Parent: group,
 	});
+	let shown = -1;
+	const show = (rows: number) => {
+		if (rows === shown) return;
+		shown = rows;
+		const scrolls = count > rows;
+		group.Size = UDim2.fromOffset(REWARD_W, rewardListH(rows));
+		list.ScrollingEnabled = scrolls;
+		list.ScrollBarThickness = scrolls ? 4 : 0;
+		if (!scrolls) list.CanvasPosition = Vector2.zero;
+		UILog.debug(`rewards: showing ${rows} of ${count} rows${scrolls ? " (list scrolls)" : ""}`);
+	};
+	const most = math.min(count, REWARD_MAX_ROWS);
+	show(most);
 	make("UIPadding", {
 		PaddingTop: new UDim(0, REWARD_PAD_Y),
 		PaddingBottom: new UDim(0, REWARD_PAD_Y),
@@ -212,6 +226,16 @@ function buildRewards(b: BodyBuilder, n: RewardsNotify) {
 	b.gap(17);
 	b.line(TextRoles.Body, n.ask);
 	if (UILog.isDebug()) task.delay(0.8, () => logRewards(group, list, rows));
+
+	const fewest = math.min(REWARD_MIN_ROWS, most);
+	return (room, bodyH) => {
+		// Everything in the body except the list, from the same laid-out state as bodyH.
+		const other = bodyH - group.AbsoluteSize.Y / Screen.scale();
+		let visible = most;
+		while (visible > fewest && other + rewardListH(visible) > room) visible--;
+		show(visible);
+		return other + rewardListH(visible);
+	};
 }
 
 /** Debug: live boxes of the rewards list in design px, centre offset against the body. */
@@ -266,9 +290,10 @@ export function buildBody(body: Instance, n: NotificationState): BodyResult {
 		case "quest":
 			buildQuest(b, data);
 			break;
-		case "rewards":
-			buildRewards(b, data);
-			break;
+		case "rewards": {
+			const fitBody = buildRewards(b, data);
+			return { lines: b.lines, timer: b.lines.find((l) => l.hasTimer), fitBody };
+		}
 		case "levelup":
 			fillLevelUp(body, n.count, false);
 			return { lines: [] };

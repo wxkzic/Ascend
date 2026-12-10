@@ -5,7 +5,6 @@ import { Assets, UIImage } from "../Assets";
 import { fixedImage, frame } from "../Builder";
 import { fill, Strings } from "../Strings";
 import { Colors, TextRole, TextRoles } from "../Theme";
-import { tracked } from "../SystemWindow/Text";
 import { formatNumber } from "shared/StatFormulas";
 import { BarStyle, BarStyles, CapsuleBar } from "../Menu/Bar";
 import { MenuDebug } from "../Menu/MenuDebug";
@@ -14,6 +13,17 @@ import type { StatusModel } from "./StatusModel";
 
 const S = Strings.Status;
 type Box = [number, number, number, number];
+/** Fatigue column y in the vitals panel (ink-centred, see constructor). */
+const FATIGUE_Y = 15.5;
+
+/**
+ * A spec text box grown to at least one line of the role (TextSize) around the same centre, so the label
+ * box always contains its line: the spec boxes are the mockup's CSS line boxes, which can be shorter.
+ */
+export function lineBox(role: TextRole, box: Box): Box {
+	const [x, y, w, h] = box;
+	return h >= role.size ? box : [x, y - (role.size - h) / 2, w, role.size];
+}
 
 /** A big number with a spark glow behind it and optional red / cyan fringe copies (±1 px). */
 export function glowNumber(
@@ -25,7 +35,7 @@ export function glowNumber(
 	sparkTransparency: number,
 	fringe: boolean,
 ): (text: string) => void {
-	const [x, y, w, h] = box;
+	const [x, y, w, h] = lineBox(role, box);
 	const glow = fixedImage(Assets.Shared.Spark, {
 		Name: `${name}Spark`,
 		AnchorPoint: new Vector2(0.5, 0.5),
@@ -61,15 +71,27 @@ export function glowNumber(
 	}
 	const main = menuText(role, { Name: name, Position: UDim2.fromOffset(x, y), Size: UDim2.fromOffset(w, h), ZIndex: 3, Parent: parent });
 	texts.push(main);
-	MenuDebug.box(name, main.label, parent, box);
+	MenuDebug.box(name, main.label, parent, [x, y, w, h]);
 	return (text: string) => {
 		for (const t of texts) t.setPlain(text);
 	};
 }
 
-function text(role: TextRole, parent: GuiObject, box: Box, props: Partial<WritableInstanceProperties<TextLabel>> = {}) {
-	const [x, y, w, h] = box;
-	return menuText(role, { Position: UDim2.fromOffset(x, y), Size: UDim2.fromOffset(w, h), Parent: parent, ...props });
+/** Text in a spec box (grown to one line if needed, see lineBox). Logged under /sysui debug as `name`. */
+export function text(
+	role: TextRole,
+	parent: GuiObject,
+	box: Box,
+	props: Partial<WritableInstanceProperties<TextLabel>> = {},
+	name?: string,
+) {
+	const [x, y, w, h] = lineBox(role, box);
+	const t = menuText(role, { Position: UDim2.fromOffset(x, y), Size: UDim2.fromOffset(w, h), Parent: parent, ...props });
+	if (name !== undefined) {
+		t.label.Name = name;
+		MenuDebug.box(name, t.label, parent, [x, y, w, h]);
+	}
+	return t;
 }
 
 /** Icon on a glyph box at (x, y), drawn larger and centred on the glyph. */
@@ -91,18 +113,20 @@ export class StatusTop {
 	constructor(main: Frame) {
 		const top = frame({ Name: "Top", Size: UDim2.fromOffset(672, 79), Parent: main });
 		MenuDebug.box("top row", top, main, [0, 0, 672, 79]);
-		this.setLevel = glowNumber("level", top, TextRoles.LevelNumber, [6, 2, 60, 58], new Vector2(110, 90), 0.55, true);
-		text(TextRoles.Heading, top, [6, 64, 60, 12]).setPlain(tracked(S.level));
+		// Level number centred on x 36 (mockup block 6..66); 80 wide so three digits fit.
+		this.setLevel = glowNumber("level", top, TextRoles.LevelNumber, [-4, 2, 80, 58], new Vector2(110, 90), 0.55, true);
+		text(TextRoles.LevelLabel, top, [6, 64, 60, 12], {}, "LEVEL").setPlain(S.level);
 
 		const right = { TextXAlignment: Enum.TextXAlignment.Right, TextTransparency: 0.2 };
-		text(TextRoles.FieldLabel, top, [96, 17, 42, 17], right).setPlain(S.job);
-		text(TextRoles.FieldLabel, top, [96, 48, 42, 17], right).setPlain(S.titleLabel);
+		// Right-aligned at x 138 (mockup column 96..138); the box reaches further left so "TITLE:" never touches it.
+		text(TextRoles.FieldLabel, top, [88, 17, 50, 17], right, "JOB:").setPlain(S.job);
+		text(TextRoles.FieldLabel, top, [88, 48, 50, 17], right, "TITLE:").setPlain(S.titleLabel);
 		const value = { TextXAlignment: Enum.TextXAlignment.Left, TextTruncate: Enum.TextTruncate.AtEnd };
-		this.job = text(TextRoles.FieldValue, top, [147, 11, 120, 25], value);
-		this.titleValue = text(TextRoles.FieldValue, top, [147, 42, 120, 25], value);
+		this.job = text(TextRoles.FieldValue, top, [147, 11, 120, 25], value, "job");
+		this.titleValue = text(TextRoles.FieldValue, top, [147, 42, 120, 25], value, "title");
 
-		text(TextRoles.Meta, top, [281, 23, 385, 17], { TextXAlignment: Enum.TextXAlignment.Left }).setPlain(S.exp);
-		this.expNumbers = text(TextRoles.Meta, top, [281, 23, 385, 17], { TextXAlignment: Enum.TextXAlignment.Right });
+		text(TextRoles.ExpRow, top, [281, 23, 385, 17], { TextXAlignment: Enum.TextXAlignment.Left }, "EXP").setPlain(S.exp);
+		this.expNumbers = text(TextRoles.ExpRow, top, [281, 23, 385, 17], { TextXAlignment: Enum.TextXAlignment.Right }, "EXP numbers");
 		this.exp = this.bar("EXP", BarStyles.EXP, 385, top, 281, 45);
 
 		const vit = sectionBox("Vitals", { Position: UDim2.fromOffset(0, 92), Size: UDim2.fromOffset(672, 89), Parent: main });
@@ -110,11 +134,14 @@ export class StatusTop {
 		this.vital(vit, "hp", S.hp, Assets.Status.IconHP, BarStyles.HP, 19);
 		this.vital(vit, "mp", S.mp, Assets.Status.IconMP, BarStyles.MP, 312);
 
-		const fat = frame({ Name: "Fatigue", Position: UDim2.fromOffset(605, 13), Size: UDim2.fromOffset(48, 63), Parent: vit });
-		MenuDebug.box("fatigue", fat, vit, [605, 13, 48, 63]);
-		icon("Fatigue.Icon", Assets.Status.IconFatigue, 23, fat, (48 - 23) / 2, 0);
-		text(TextRoles.Tiny, fat, [0, 24, 48, 14]).setPlain(S.fatigue);
-		this.fatigue = text(TextRoles.SmallBold, fat, [0, 39, 48, 24]);
+		// Mockup column 48 wide at x 605 (centre 629); FATIGUE at the minimum text size needs ~53, so the
+		// column is 54 wide around the same centre. y: the group's ink (icon art top 1.2 → digit bottom 56.9)
+		// is centred on the panel (89 / 2), so the column starts at 44.5 − 29.05.
+		const fat = frame({ Name: "Fatigue", Position: UDim2.fromOffset(602, FATIGUE_Y), Size: UDim2.fromOffset(54, 63), Parent: vit });
+		MenuDebug.box("fatigue", fat, vit, [602, FATIGUE_Y, 54, 63]);
+		icon("Fatigue.Icon", Assets.Status.IconFatigue, 23, fat, (54 - 23) / 2, 0);
+		text(TextRoles.FatigueLabel, fat, [0, 24, 54, 14], {}, "FATIGUE").setPlain(S.fatigue);
+		this.fatigue = text(TextRoles.FatigueValue, fat, [0, 39, 54, 24], {}, "fatigue value");
 	}
 
 	private bar(name: string, style: BarStyle, width: number, parent: GuiObject, x: number, y: number): CapsuleBar {
@@ -129,9 +156,11 @@ export class StatusTop {
 		const g = frame({ Name: caption, Position: UDim2.fromOffset(x, 25), Size: UDim2.fromOffset(269, 38), Parent: vit });
 		MenuDebug.box(`${caption} group`, g, vit, [x, 25, 269, 38]);
 		icon(`${caption}.Icon`, a, 21, g, 0, 0);
-		text(TextRoles.MetaBold, g, [0, 21, 21, 18]).setPlain(caption);
+		// Centred under the 21 px icon; the box is 4 wider than the text column so "HP" / "MP" never touch it.
+		text(TextRoles.VitalLabel, g, [-2, 21, 25, 18], {}, `${caption} label`).setPlain(caption);
 		const bar = this.bar(caption, style, 236, g, 32, 1);
-		const numbers = text(TextRoles.Meta, g, [33, 21, 236, 17], { TextXAlignment: Enum.TextXAlignment.Right });
+		// HP and MP numbers: the same role, box and settings (one code path).
+		const numbers = text(TextRoles.VitalValue, g, [33, 21, 236, 17], { TextXAlignment: Enum.TextXAlignment.Right }, `${caption} numbers`);
 		this.vitals.push({ bar, numbers, key });
 	}
 

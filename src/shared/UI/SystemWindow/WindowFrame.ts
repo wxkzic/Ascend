@@ -4,9 +4,9 @@ import { Effects, EffectsLevel } from "../Effects";
 import { Ease, Time, tween } from "../Theme";
 import { Ambient, Geometry } from "./Ambient";
 import { Glitch } from "./Glitch";
-import { BarParts, buildLayers, WindowParts } from "./Layers";
+import { BACK_INSET, BarParts, buildLayers, LayerOptions, WindowParts } from "./Layers";
 import { layoutLayers, layoutMotion, Motion, windowSize } from "./Layout";
-import { logBarsLive, logLayout, logSlabsLive } from "./LayoutLog";
+import { logBarsLive, logLayout, logSlabsLive, logText } from "./LayoutLog";
 import { DebugOverlay } from "./DebugOverlay";
 import { Screen } from "./Screen";
 import { UILog } from "../Log";
@@ -18,6 +18,22 @@ export const MIN_PANEL_H = 176;
 const fmt = (t: number) => string.format("%.2f", t);
 
 export class WindowFrame {
+	/** Every System window frame (notification, each menu): `/sysui debug` reaches all of them. */
+	private static readonly frames = new Set<WindowFrame>();
+	private static debugOn = false;
+
+	/** `/sysui debug`: overlay + layout logs on every window, now and for windows built later. */
+	static setDebugAll(on: boolean): void {
+		WindowFrame.debugOn = on;
+		for (const f of WindowFrame.frames) f.setDebug(on);
+		print(`[SystemUI] debug overlay ${on ? "on" : "off"} (${WindowFrame.frames.size()} window(s) built; later ones follow)`);
+	}
+
+	/** Window-specific boxes outlined in orange by the overlay (menus: the spec boxes). */
+	debugBoxes?: () => GuiObject[];
+	/** Window-specific layout log, printed after the frame's own (menus: spec boxes and images). */
+	onDebugLog?: () => void;
+
 	readonly parts: WindowParts;
 	readonly glitch: Glitch;
 	readonly ambient: Ambient;
@@ -33,15 +49,21 @@ export class WindowFrame {
 	private readonly barXValue: NumberValue;
 	private readonly sepValue: NumberValue;
 	private readonly loggedSizes = new Set<number>();
+	/** Centre on the whole screen, not just the area below the top bar. */
+	private centred = false;
+	/** Fixed-content window (menus): the panel is never clamped; the whole window scales down to fit instead. */
+	private fit?: UIScale;
+	private watching = false;
 
 	constructor(
 		readonly name: string,
 		panelW: number,
+		opts: LayerOptions = {},
 	) {
-		this.parts = buildLayers(Screen.get().root);
+		this.parts = buildLayers(Screen.get().root, opts);
 		this.parts.root.Name = name;
 		this.content = this.parts.content;
-		this.geo = { panelW, panelH: MIN_PANEL_H };
+		this.geo = { panelW, panelH: MIN_PANEL_H, offsetY: 0 };
 		this.glitch = new Glitch(this.parts, () => windowSize(this.geo.panelW, this.geo.panelH).X);
 		this.ambient = new Ambient(this.parts, this.geo);
 		this.debug = new DebugOverlay(this.parts);
@@ -56,6 +78,57 @@ export class WindowFrame {
 			this.applyMotion();
 		});
 		layoutLayers(this.parts, panelW, MIN_PANEL_H, this.motion);
+		WindowFrame.frames.add(this);
+		if (WindowFrame.debugOn) this.setDebug(true);
+	}
+
+	/** Centre this window on the whole screen. Follows screen resizes. */
+	centreOnScreen(): void {
+		this.centred = true;
+		this.watch();
+	}
+
+	/**
+	 * Fixed-content window (menus): never clamp the panel height (the content can't scroll, so a clamp
+	 * would push it past the panel). If the window box is taller than the area below the top bar, the
+	 * whole window scales down evenly instead (its own UIScale). Follows screen resizes.
+	 */
+	keepSize(): void {
+		if (this.fit) return;
+		this.fit = new Instance("UIScale");
+		this.fit.Parent = this.parts.root;
+		this.watch();
+	}
+
+	/** Effective design-px scale of this window: the screen UIScale times its fit scale. */
+	scale(): number {
+		return Screen.scale() * (this.fit?.Scale ?? 1);
+	}
+
+	private watch() {
+		if (!this.watching) {
+			this.watching = true;
+			Screen.get().root.GetPropertyChangedSignal("AbsoluteSize").Connect(() => this.place());
+		}
+		this.place();
+	}
+
+	private place() {
+		const h = windowSize(this.geo.panelW, this.geo.panelH).Y;
+		let k = 1;
+		if (this.fit) {
+			k = math.min(1, Screen.safeSize().Y / h);
+			if (k !== this.fit.Scale) {
+				this.fit.Scale = k;
+				if (k < 1) UILog.warn(`[${this.name}] screen too short: window scaled to ${string.format("%.3f", k)} to fit`);
+			}
+		}
+		if (!this.centred) return;
+		const shift = Screen.centreShift(h * k, BACK_INSET.Y * k);
+		if (-shift === this.geo.offsetY) return;
+		this.geo.offsetY = -shift;
+		this.ambient.recentre();
+		UILog.debug(`[${this.name}] centred on screen: up ${string.format("%.1f", shift)} px (top bar)`);
 	}
 
 	private applyMotion() {
@@ -64,6 +137,25 @@ export class WindowFrame {
 
 	setDebug(on: boolean): void {
 		this.debug.set(on, this.geo.panelW, this.geo.panelH);
+		// Turned on while open: outline and log now instead of waiting for the next open.
+		if (on && this.isOpen) this.debugSettled(true);
+	}
+
+	/** Debug: outline the (possibly new) content and log the layout. `force`: log even if this size was logged. */
+	private debugSettled(force: boolean) {
+		if (!WindowFrame.debugOn) return;
+		this.debug.outlineContent(this.content, this.debugBoxes?.() ?? []);
+		const fresh = !this.loggedSizes.has(this.geo.panelH);
+		this.loggedSizes.add(this.geo.panelH);
+		if (fresh || force) {
+			const k = this.scale();
+			print(`[${this.name}] layout · window ${tostring(windowSize(this.geo.panelW, this.geo.panelH))} · panel ${this.geo.panelW} × ${this.geo.panelH} · scale ${string.format("%.3f", k)}`);
+			logLayout(this.parts, this.geo.panelW, this.geo.panelH, k);
+			logBarsLive(this.parts, k);
+			logSlabsLive(this.parts, k);
+		}
+		this.onDebugLog?.();
+		logText(this.name, this.content, this.scale());
 	}
 
 	panelSize(): Vector2 {
@@ -76,10 +168,12 @@ export class WindowFrame {
 	}
 
 	setPanelHeight(h: number): void {
-		const ph = math.clamp(math.round(h), MIN_PANEL_H, this.maxPanelHeight());
+		const max = this.fit ? math.huge : this.maxPanelHeight();
+		const ph = math.clamp(math.round(h), MIN_PANEL_H, max);
 		if (ph === this.geo.panelH) return;
 		this.geo.panelH = ph;
 		layoutLayers(this.parts, this.geo.panelW, ph, this.motion);
+		this.place();
 		this.debug.update(this.geo.panelW, ph);
 		this.ambient.refresh();
 	}
@@ -125,14 +219,9 @@ export class WindowFrame {
 			tween(this.sepValue, Ease.out(Time.barsSplit), { Value: 1 });
 		});
 
-		// Settled (split ends 0.47, flicker ends 0.59): log the final boxes once per panel size.
-		later(Time.flickerAt + Time.flicker + 0.03, () => {
-			if (!UILog.isDebug() || this.loggedSizes.has(this.geo.panelH)) return;
-			this.loggedSizes.add(this.geo.panelH);
-			logLayout(this.parts, this.geo.panelW, this.geo.panelH, Screen.scale());
-			logBarsLive(this.parts, Screen.scale());
-			logSlabsLive(this.parts, Screen.scale());
-		});
+		// Settled (split ends 0.47, flicker ends 0.59, content starts 0.52): outline the content and log
+		// the frame boxes once per panel size, plus the window's own log and the text audit every open.
+		later(Time.flickerAt + Time.flicker + 0.15, () => this.debugSettled(false));
 
 		// 0.33: glass flicker (Off: plain fade).
 		later(Time.flickerAt, () => {

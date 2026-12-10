@@ -5,6 +5,7 @@ import { Assets, UIImage } from "../Assets";
 import type { HSlice } from "../Builder";
 import type { BarParts, WindowParts } from "./Layers";
 import { frameTargets, margins, windowSize } from "./Layout";
+import { textScaleReport } from "./TextMetrics";
 
 const S = Assets.Shared;
 const f1 = (n: number) => string.format("%.1f", n);
@@ -136,6 +137,26 @@ export function logSlabsLive(p: WindowParts, scale: number): void {
 	const out: string[] = [
 		`[SystemUI] slabs live (design px) · back glass ZIndex ${p.backGlass.ZIndex}, ImageTransparency ${p.backGlass.ImageTransparency}`,
 	];
+	// Menu glass halves: drawn size vs natural size (only the plain bands may stretch).
+	const M = Assets.Menu;
+	for (const [layer, holder, l, r] of [
+		["back glass", p.backGlass, M.BackGlassL, M.BackGlassR],
+		["panel glass", p.art.glass, M.PanelGlassL, M.PanelGlassR],
+	] as [string, ImageLabel, UIImage, UIImage][]) {
+		for (const [name, a] of [
+			["HalfL", l],
+			["HalfR", r],
+		] as [string, UIImage][]) {
+			const half = holder.FindFirstChild(name);
+			if (!half || !half.IsA("ImageLabel")) continue;
+			const hp = rel(half);
+			const hs = half.AbsoluteSize.div(scale);
+			const nat = a.px.div(a.scale);
+			out.push(
+				`  ${layer} ${name}: (${f1(hp.X)}, ${f1(hp.Y)}) ${f1(hs.X)}×${f1(hs.Y)} · natural ${f1(nat.X)}×${f1(nat.Y)} · band stretch ${f1(hs.X - nat.X)} / ${f1(hs.Y - nat.Y)} px`,
+			);
+		}
+	}
 	for (const [side, holder, a] of [
 		["L", p.sideL, S.SideL],
 		["R", p.sideR, S.SideR],
@@ -147,6 +168,13 @@ export function logSlabsLive(p: WindowParts, scale: number): void {
 			`  slab ${side}: holder (${f1(hp.X)}, ${f1(hp.Y)}) ${f1(hs.X)}×${f1(hs.Y)} · ZIndex ${holder.ZIndex} (${above ? "above" : "NOT above"} back glass) · Visible ${holder.Visible}`,
 		);
 		for (const s of holder.GetChildren()) {
+			if (s.IsA("Frame") && s.Name === "Middle") {
+				const mp = rel(s);
+				const ms = s.AbsoluteSize.div(scale);
+				const copies = s.GetChildren().filter((c) => c.IsA("ImageLabel")).size();
+				out.push(`    Middle: (${f1(mp.X)}, ${f1(mp.Y)}) ${f1(ms.X)}×${f1(ms.Y)} · ${copies} band copies at natural height (repeat, not stretched)`);
+				continue;
+			}
 			if (!s.IsA("ImageLabel")) continue;
 			const sp = rel(s);
 			const ss = s.AbsoluteSize.div(scale);
@@ -157,5 +185,68 @@ export function logSlabsLive(p: WindowParts, scale: number): void {
 			);
 		}
 	}
+	print(out.join("\n"));
+}
+
+/** Plain text of a label (RichText tags stripped), for the log. */
+function plain(t: string): string {
+	const [s] = t.gsub("<[^>]+>", "");
+	return s.size() > 28 ? `${s.sub(1, 27)}…` : s;
+}
+
+/** Path of `g` below `root`, e.g. "Inner/Body/Main/Vitals/HP/TextLabel". */
+function pathOf(g: Instance, root: Instance): string {
+	const parts: string[] = [];
+	let cur: Instance | undefined = g;
+	while (cur && cur !== root) {
+		parts.unshift(cur.Name);
+		cur = cur.Parent;
+	}
+	return parts.join("/");
+}
+
+const shown = (g: GuiObject, root: GuiObject) => {
+	let cur: Instance | undefined = g;
+	while (cur && cur !== root) {
+		if (cur.IsA("GuiObject") && !cur.Visible) return false;
+		cur = cur.Parent;
+	}
+	return true;
+};
+
+/**
+ * Text audit (design px): every visible label's box, TextSize and the size Roblox actually drew
+ * (TextBounds). Flags text that overflows its box (would be cut by any clipping parent) or doesn't fit.
+ */
+export function logText(title: string, content: GuiObject, scale: number): void {
+	const out: string[] = [];
+	let flagged = 0;
+	let count = 0;
+	// TextBounds may be reported before or after UIScale: tell from a single-line label (bounds.Y = TextSize × LineHeight).
+	let boundsScale = scale;
+	for (const d of content.GetDescendants()) {
+		if (d.IsA("TextLabel") && d.Text !== "" && !d.TextWrapped && d.TextBounds.Y > 0) {
+			const r = d.TextBounds.Y / (d.TextSize * d.LineHeight);
+			boundsScale = math.abs(r - 1) < math.abs(r - scale) ? 1 : scale;
+			break;
+		}
+	}
+	for (const d of content.GetDescendants()) {
+		if (!d.IsA("TextLabel") || d.Text === "" || !shown(d, content)) continue;
+		count++;
+		const box = d.AbsoluteSize.div(scale);
+		const drawn = d.TextBounds.div(boundsScale);
+		const flags: string[] = [];
+		if (!d.TextFits) flags.push("DOESN'T FIT");
+		if (drawn.Y > box.Y + 0.5) flags.push(`taller than box by ${f1(drawn.Y - box.Y)}`);
+		if (!d.TextWrapped && drawn.X > box.X + 0.5) flags.push(`wider than box by ${f1(drawn.X - box.X)}`);
+		if (flags.size() > 0) flagged++;
+		out.push(
+			`  ${pathOf(d, content)} "${plain(d.Text)}": size ${d.TextSize} · box ${f1(box.X)}×${f1(box.Y)} · drawn ${f1(drawn.X)}×${f1(drawn.Y)}${flags.size() > 0 ? `  <-- ${flags.join(", ")}` : ""}`,
+		);
+	}
+	out.unshift(
+		`[${title}] text audit: ${count} labels, ${flagged} flagged (design px; drawn = TextBounds, reported ${boundsScale === 1 ? "before" : "after"} UIScale) · ${textScaleReport()}`,
+	);
 	print(out.join("\n"));
 }

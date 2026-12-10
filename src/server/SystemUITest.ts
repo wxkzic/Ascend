@@ -4,7 +4,7 @@
 //   /sysui prompt | info | class | quest | rewards | rewards7 | levelup | level3 | chain | all
 //   /sysui status | statusdemo | exp <n>
 //   /sysui fx full | reduced | off
-//   /sysui debug [on | off]   layout overlay: target bar lines + layer outlines
+//   /sysui debug [on | off]   every System window: overlay (bar lines, layers, text + spec boxes) + layout and text logs
 import { Players, RunService, TextChatService } from "@rbxts/services";
 import { getSystemRemotes } from "shared/Remotes";
 import { SHOWCASE_COMMANDS, ShowcaseCommand } from "shared/Config";

@@ -131,6 +131,6 @@ export function validateSpend(raw: unknown, ap: number): { ok: true; spend: Stat
 	const spend = out as StatBlock;
 	const total = sumStats(spend);
 	if (total < 1) return { ok: false, reason: "nothing to spend" };
-	if (total > ap) return { ok: false, reason: `spends ${total} but only ${ap} AP` };
+	if (total > ap) return { ok: false, reason: `spends ${total} but only ${ap} SP` };
 	return { ok: true, spend };
 }
