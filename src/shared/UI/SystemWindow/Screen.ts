@@ -28,6 +28,10 @@ let scale = 1;
 let dimmed = false;
 /** Who wants the world dimmed (notification, menu). Dim stays on while any owner holds it. */
 const dimOwners = new Set<string>();
+/** Other guis on the same UIScale rule (the HUD): root frame + its UIScale. */
+const scaledRoots: [Frame, UIScale][] = [];
+/** Called when the world dim turns on / off (any System window or menu open). */
+const dimListeners = new Set<(on: boolean) => void>();
 
 function updateScale(p: ScreenParts) {
 	const camera = Workspace.CurrentCamera;
@@ -36,6 +40,12 @@ function updateScale(p: ScreenParts) {
 	scale = math.max(MIN_SCALE, math.min(view.X / DESIGN_W, view.Y / DESIGN_H));
 	p.uiScale.Scale = scale;
 	p.root.Size = UDim2.fromScale(1 / scale, 1 / scale);
+	for (const [root, uiScale] of scaledRoots) applyScale(root, uiScale);
+}
+
+function applyScale(root: Frame, uiScale: UIScale) {
+	uiScale.Scale = scale;
+	root.Size = UDim2.fromScale(1 / scale, 1 / scale);
 }
 
 function build(): ScreenParts {
@@ -140,6 +150,18 @@ export const Screen = {
 		const room = (Screen.safeSize().Y - windowH) / 2 + visibleTop;
 		return math.clamp(shift, 0, math.max(room, 0));
 	},
+	/** Keep another gui's root (sized 1/scale) and UIScale on the same scale rule as the System UI. */
+	attachScaled(root: Frame, uiScale: UIScale) {
+		Screen.get();
+		scaledRoots.push([root, uiScale]);
+		applyScale(root, uiScale);
+	},
+	/** Listen for the world dim turning on / off: true while any System window or menu is open. */
+	onDimChanged(fn: (on: boolean) => void): () => void {
+		dimListeners.add(fn);
+		return () => dimListeners.delete(fn);
+	},
+	isDimmed: () => dimmed,
 	/** World dim (blur + darken). `owner` lets a notification and a menu hold it independently. */
 	setDim(on: boolean, owner = "notification") {
 		if (on) dimOwners.add(owner);
@@ -150,6 +172,7 @@ export const Screen = {
 		const p = Screen.get();
 		tween(p.blur, Ease.quadOut(Time.worldDim), { Size: on ? 10 : 0 });
 		tween(p.dim, Ease.quadOut(Time.worldDim), { Brightness: on ? -0.15 : 0 });
+		for (const fn of dimListeners) task.spawn(fn, on);
 	},
 	setBadge(waiting: number) {
 		const p = Screen.get();

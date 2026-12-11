@@ -3,6 +3,7 @@
 // The presets are also played by the showcase panel (see Showcase.ts) through `playPreset`.
 //   /sysui prompt | info | class | quest | rewards | rewards7 | levelup | level3 | chain | all
 //   /sysui status | statusdemo | exp <n>
+//   /sysui hud | hp <0-100> | effect poison|burn|slow|weak|haste|shield|spam   combat HUD test data (docs/ui/hud.md)
 //   /sysui fx full | reduced | off
 //   /sysui debug [on | off]   every System window: overlay (bar lines, layers, text + spec boxes) + layout and text logs
 import { Players, RunService, TextChatService } from "@rbxts/services";
@@ -112,13 +113,15 @@ function run(player: Player, args: string[]) {
 		const n = tonumber(args[1]);
 		if (n !== undefined && n > 0) StatusService.grantExp(player, math.floor(n));
 		else print("[SystemUI/test] /sysui exp <n>");
+	} else if (cmd === "hud" || cmd === "hp" || cmd === "effect") {
+		getSystemRemotes().debug?.FireClient(player, cmd, args[1] ?? "");
 	} else if (cmd === "debug") {
 		getSystemRemotes().debug?.FireClient(player, "debug", args[1] ?? "toggle");
 	} else if (cmd === "fx") {
 		getSystemRemotes().debug?.FireClient(player, "fx", args[1] ?? "full");
 	} else {
 		print(
-			"[SystemUI/test] /sysui prompt|info|class|quest|rewards|rewards7|levelup|level3|chain|all  ·  /sysui status|statusdemo|exp <n>  ·  /sysui fx full|reduced|off  ·  /sysui debug [on|off]",
+			"[SystemUI/test] /sysui prompt|info|class|quest|rewards|rewards7|levelup|level3|chain|all  ·  /sysui status|statusdemo|exp <n>  ·  /sysui hud|hp <0-100>|effect <name|spam>  ·  /sysui fx full|reduced|off  ·  /sysui debug [on|off]",
 		);
 	}
 }

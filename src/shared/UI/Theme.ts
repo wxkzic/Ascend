@@ -66,6 +66,14 @@ export const Glows = {
 	Green: { color: Colors.Gain, thickness: 2, transparency: 0.75 },
 	/** Pending stat points (menu). */
 	Pending: { color: Color3.fromHex("#FFC850"), thickness: 1, transparency: 0.5 },
+	/** HUD level line: UIStroke #5CC8FF, 1 px, 0.7. */
+	HudLevel: { color: Colors.GlowCyan, thickness: 1, transparency: 0.7 },
+	/** HUD bar text: black UIStroke 0.5. */
+	HudBar: { color: Color3.fromHex("#000000"), thickness: 1, transparency: 0.5 },
+	/** HUD cooldown seconds: black UIStroke 0.4. */
+	HudCooldown: { color: Color3.fromHex("#000000"), thickness: 1, transparency: 0.4 },
+	/** HUD effect card text: UIStroke #82D7FF, 1 px, 0.75. */
+	HudCard: { color: Color3.fromHex("#82D7FF"), thickness: 1, transparency: 0.75 },
 } as const satisfies Record<string, TextGlow>;
 
 /** Rich-text stroke tag for a glow around `text` (no colour change). */
@@ -234,6 +242,10 @@ export const Ease = {
 	linear: (t: number) => new TweenInfo(t, Enum.EasingStyle.Linear),
 	quadOut: (t: number) => new TweenInfo(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 	backOut: (t: number) => new TweenInfo(t, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+	quadIn: (t: number) => new TweenInfo(t, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+	quintOut: (t: number) => new TweenInfo(t, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	/** Endless yo-yo (low-HP pulse). */
+	sinePingPong: (t: number) => new TweenInfo(t, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 } as const;
 
 /** Create and play a tween. */

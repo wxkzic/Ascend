@@ -113,6 +113,29 @@ export const Strings = {
 		},
 	},
 
+	/** Combat HUD (docs/ui/hud.md). */
+	HUD: {
+		/** Level line: {n} = level. */
+		level: "Lv.{n}",
+		hp: "HP",
+		mp: "MP",
+		/** Bar numbers: current / max with thousands commas. */
+		ratio: "{a} / {b}",
+		/** Ultimate slot name. */
+		ultimate: "ULT",
+		/** Key hints in the slot corners: skills Q E R F + ultimate T, then quick slots 1-3. */
+		skillKeys: ["Q", "E", "R", "F", "T"],
+		quickKeys: ["1", "2", "3"],
+		/** Stack count on a chip and after a card name. {n} = stacks. */
+		stacks: "×{n}",
+		stacksAfterName: " ×{n}",
+		/** Seconds left: whole seconds (10 s and up on chips) and one decimal. */
+		secondsWhole: "{s}s",
+		secondsTenths: "{s}s",
+		buff: "[Buff]",
+		debuff: "[Debuff]",
+	},
+
 	/** Showcase panel buttons (live game, only while SHOWCASE_ENABLED). One per /sysui preset. */
 	Showcase: {
 		prompt: "Prompt",
@@ -130,6 +153,31 @@ export const Strings = {
 
 	/** Test notifications fired by /sysui and the showcase panel. */
 	Test: {
+		/** /sysui hud test loadout (from the mockup). */
+		hud: {
+			title: "Gate Walker",
+			skills: {
+				rend: "Rending Strike",
+				swift: "Swift Step",
+				veil: "Shadow Veil",
+				eclipse: "Eclipse Edge",
+			},
+			healingPotion: "Healing Potion",
+			manaPotion: "Mana Potion",
+			/** Effects: name, level, description. */
+			effects: {
+				swift: { name: "Swift Step", desc: "Movement speed +25%." },
+				veil: { name: "Shadow Veil", desc: "Monsters lose track of you." },
+				regen: { name: "Regeneration", desc: "Restore 3% of max HP every second." },
+				manaFlow: { name: "Mana Flow", desc: "Restore 4% of max MP every second." },
+				poison: { name: "Poison", desc: "Lose 1% of max HP every second." },
+				burn: { name: "Burn", desc: "Lose 2% of max HP every second." },
+				slow: { name: "Slow", desc: "Movement speed −30%." },
+				weak: { name: "Weakness", desc: "Attack −15%." },
+				haste: { name: "Haste", desc: "Movement and attack speed +20%." },
+				barrier: { name: "Barrier", desc: "Absorbs the next 300 damage." },
+			},
+		},
 		prompt: {
 			lines: [
 				"You have been registered as a Player.",

@@ -22,6 +22,7 @@ function imageEntries(): Entry[] {
 		["Notification", Assets.Notification],
 		["Menu", Assets.Menu],
 		["Status", Assets.Status],
+		["HUD", Assets.HUD],
 	];
 	for (const [groupName, group] of groups) {
 		for (const [name, image] of pairs(group)) {

@@ -101,14 +101,15 @@ def line_row(px, w, h):
     return (y0 + y1) / 2, [y0, y1]
 
 # Images whose solid (alpha >= 128) box is the element box the layout places them by.
-SOLID = ("Shared_Side", "Menu_Select", "Menu_TabOn", "Menu_BarTrack")
+SOLID = ("Shared_Side", "Menu_Select", "Menu_TabOn", "Menu_BarTrack",
+         "HUD_Slot", "HUD_Bar", "HUD_Chip.", "HUD_CardFrame")
 
 def main():
     args = sys.argv[1:]
     thresh = 9
     if "--thresh" in args:
         i = args.index("--thresh"); thresh = int(args[i + 1]); del args[i:i + 2]
-    prefixes = ("Shared_", "Notification_", "Menu_", "Status_")
+    prefixes = ("Shared_", "Notification_", "Menu_", "Status_", "HUD_")
     if "--prefix" in args:
         i = args.index("--prefix"); prefixes = (args[i + 1],); del args[i:i + 2]
     art = args[0] if args else os.path.join(os.path.dirname(__file__), "..", "docs", "ui", "art")

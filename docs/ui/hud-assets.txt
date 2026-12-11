@@ -1,0 +1,71 @@
+// hud-assets.txt: Combat HUD block for src/shared/UI/Assets.ts
+// 1) Paste the `HUD` group below into the Assets object, after `Status`.
+// 2) Add Assets.HUD to allImageIds() so every HUD image is preloaded on join.
+// 3) After pasting the IDs, run `python tools/measure-art.py` and confirm the body / solid boxes
+//    match the values below (measured from the exported PNGs in docs/ui/art/HUD_*.png).
+// Spec: docs/ui/hud.md.
+//
+// Placement (same rules as Shared and Menu): px = PNG size, scale 2 = PNG px per design px.
+// Box-like images are drawn over the element box grown by `pad` on every side (draw size = px / 2).
+// Bar and glow images are sliced horizontally ONLY: draw them at native height (px.Y / 2) and stretch the
+// width; SliceScale = 0.5. `solid` = the exact element box inside the PNG. The card frame is the only
+// 9-slice (both axes); its centre band is plain and was measured uniform.
+// Reused, not exported again: nothing from Menu fits (Menu_BarTrack is a capsule; the HUD bars are sharp).
+
+	// ===== HUD: combat HUD + status effects =====
+	HUD: {
+		// --- 48 x 48 slot: skill slots Q E R F. Fixed size, no slicing: draw over the slot box grown by pad 14 (76 x 76). ---
+		// Idle slot: line 0.5 white, dark glass 0.62, soft cyan glow + faint inner glow.
+		Slot48: img([152, 152], 2, { id: "73266815942011", body: rect(21, 21, 131, 131), solid: rect(28, 28, 124, 124), pad: 14 }),
+		// Hover overlay (line + glow only, no fill). On top of Slot, fade ImageTransparency 1 -> 0 in 0.15 s.
+		Slot48Hover: img([152, 152], 2, { id: "109755781388596", body: rect(11, 11, 141, 141), solid: rect(28, 28, 124, 124), pad: 14 }),
+		// "Can't" flash overlay: red line + red glow, no fill. On top of Slot, see spec for the 0.45 s flash.
+		Slot48No: img([152, 152], 2, { id: "93504206263463", body: rect(6, 6, 146, 146), solid: rect(28, 28, 124, 124), pad: 14 }),
+		// Locked / empty slot: dashed line. REPLACES Slot (full image). ImageTransparency 0.5.
+		Slot48Lock: img([152, 152], 2, { id: "103962073350338", body: rect(21, 21, 131, 131), solid: rect(28, 28, 124, 124), pad: 14 }),
+		// --- 59 x 59 slot: ultimate slot T. Fixed size, no slicing: draw over the slot box grown by pad 14 (87 x 87). ---
+		// Idle slot: line 0.5 white, dark glass 0.62, soft cyan glow + faint inner glow.
+		Slot59: img([174, 174], 2, { id: "135838288623129", body: rect(21, 21, 153, 153), solid: rect(28, 28, 146, 146), pad: 14 }),
+		// Hover overlay (line + glow only, no fill). On top of Slot, fade ImageTransparency 1 -> 0 in 0.15 s.
+		Slot59Hover: img([174, 174], 2, { id: "76960891528514", body: rect(11, 11, 163, 163), solid: rect(28, 28, 146, 146), pad: 14 }),
+		// "Can't" flash overlay: red line + red glow, no fill. On top of Slot, see spec for the 0.45 s flash.
+		Slot59No: img([174, 174], 2, { id: "124036386560381", body: rect(6, 6, 168, 168), solid: rect(28, 28, 146, 146), pad: 14 }),
+		// Locked / empty slot: dashed line. REPLACES Slot (full image). ImageTransparency 0.5.
+		Slot59Lock: img([174, 174], 2, { id: "89504816301353", body: rect(21, 21, 153, 153), solid: rect(28, 28, 146, 146), pad: 14 }),
+		// --- 39 x 39 slot: quick slots 1-3. Fixed size, no slicing: draw over the slot box grown by pad 14 (67 x 67). ---
+		// Idle slot: line 0.5 white, dark glass 0.62, soft cyan glow + faint inner glow.
+		Slot39: img([134, 134], 2, { id: "103551972203832", body: rect(21, 21, 113, 113), solid: rect(28, 28, 106, 106), pad: 14 }),
+		// Hover overlay (line + glow only, no fill). On top of Slot, fade ImageTransparency 1 -> 0 in 0.15 s.
+		Slot39Hover: img([134, 134], 2, { id: "82748972031883", body: rect(11, 11, 123, 123), solid: rect(28, 28, 106, 106), pad: 14 }),
+		// "Can't" flash overlay: red line + red glow, no fill. On top of Slot, see spec for the 0.45 s flash.
+		Slot39No: img([134, 134], 2, { id: "102867787511976", body: rect(7, 7, 127, 127), solid: rect(28, 28, 106, 106), pad: 14 }),
+		// Locked / empty slot: dashed line. REPLACES Slot (full image). ImageTransparency 0.5.
+		Slot39Lock: img([134, 134], 2, { id: "125472648330870", body: rect(21, 21, 113, 113), solid: rect(28, 28, 106, 106), pad: 14 }),
+		// --- Vitals tracks: element 280 x 17 (HP) and 280 x 13 (MP). Draw at native height, stretch width only. ---
+		// HP track: line 0.55 white, dark glass 0.62, soft glow. solid = the 280 x 17 element.
+		BarHP: img([592, 66], 2, { id: "140214683042087", body: rect(9, 9, 583, 57), solid: rect(16, 16, 576, 50), slice: rect(40, 0, 552, 66), pad: 8 }),
+		// MP track. solid = the 280 x 13 element.
+		BarMP: img([592, 58], 2, { id: "117736404373686", body: rect(10, 9, 582, 49), solid: rect(16, 16, 576, 42), slice: rect(40, 0, 552, 58), pad: 8 }),
+		// --- White glows around a fill (glow only, the fill area itself is empty). Tint with ImageColor3,
+		//     ImageTransparency = 1 - glow alpha. Element = fill box grown by pad. Stretch width only. ---
+		// Glow around the HP fill (fill height 15). Exported at fill width 120.
+		FillGlowHP: img([280, 70], 2, { id: "83876977965370", body: rect(5, 5, 275, 65), slice: rect(40, 0, 240, 70), pad: 10 }),
+		// Glow around the MP fill (fill height 11). Exported at fill width 120.
+		FillGlowMP: img([280, 62], 2, { id: "99797278955818", body: rect(6, 5, 274, 57), slice: rect(40, 0, 240, 62), pad: 10 }),
+		// Glow around the EXP line fill (height 3). Exported at fill width 120.
+		ExpGlow: img([268, 34], 2, { id: "105256887719721", body: rect(6, 4, 262, 30), slice: rect(28, 0, 240, 34), pad: 7 }),
+		// --- Status effects ---
+		// Effect chip in the tray, 32 x 32. Fixed size.
+		Chip: img([96, 96], 2, { id: "93353071962733", body: rect(8, 8, 88, 88), solid: rect(16, 16, 80, 80), pad: 8 }),
+		// Chip pulse overlay (strong glow + inner glow, no line/fill). Fade ImageTransparency 0 -> 1 in 0.4 s Quad Out.
+		ChipPulse: img([136, 136], 2, { id: "114457920997739", body: rect(7, 7, 129, 129), pad: 18 }),
+		// Effect card frame: line 0.8 white, red/cyan fringe, glow, inner glow. NO fill (fill = Frame + UIGradient). 9-slice; exported at 291 x 101.
+		CardFrame: img([630, 250], 2, { id: "77318958458818", body: rect(13, 13, 617, 237), solid: rect(24, 24, 606, 226), slice: rect(64, 64, 566, 186), pad: 12 }),
+		// Effect icons: white glyph 19 + glow, draw 27 x 27 centred on the glyph. Tint: debuff #FFB3C1, buff #9FFFCB.
+		EffectPoison: img([54, 54], 2, { id: "109229465858941", body: rect(8, 5, 46, 50), pad: 4 }),
+		EffectBurn: img([54, 54], 2, { id: "98586197088776", body: rect(9, 5, 45, 46), pad: 4 }),
+		EffectSlow: img([54, 54], 2, { id: "108126082689851", body: rect(11, 4, 43, 50), pad: 4 }),
+		EffectWeak: img([54, 54], 2, { id: "102212720406855", body: rect(11, 8, 43, 50), pad: 4 }),
+		EffectHaste: img([54, 54], 2, { id: "98652085627108", body: rect(9, 9, 45, 45), pad: 4 }),
+		EffectShield: img([54, 54], 2, { id: "125886507632784", body: rect(5, 3, 49, 50), pad: 4 }),
+	},
