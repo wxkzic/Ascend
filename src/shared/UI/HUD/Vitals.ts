@@ -1,27 +1,50 @@
 // src/shared/UI/HUD/Vitals.ts
-// HP / MP bars, the level line and the EXP line on the screen edge. Spec: docs/ui/hud.md §2.1, §2.2, §3.
-// Layers per bar, back to front: track art → fill glow → fill (Frame + UIGradient) → text.
+// HP and MP bars side by side at the bottom centre, and the EXP line on the screen edge.
+// Spec: docs/ui/hud.md §2.1, §2.2, §3.1 (mockup v0.17 .hbar).
+// Layers per bar, back to front: track art → glass → fill glow → fill (Frame + UIGradient, highlight, shade) → text.
 import { formatNumber } from "shared/StatFormulas";
-import { Assets, UIImage } from "../Assets";
-import { frame, hSliceImage, HSlice, make } from "../Builder";
+import { Assets } from "../Assets";
+import { hSliceImage, HSlice, make } from "../Builder";
 import { Effects } from "../Effects";
 import { MenuDebug } from "../Menu/MenuDebug";
 import { fill, Strings } from "../Strings";
-import { Ease, tween } from "../Theme";
+import { Ease, tween, VitalColors } from "../Theme";
 import { hudText, setText } from "./HudParts";
 import { HudColors, HudText } from "./HudTheme";
 
 const S = Strings.HUD;
-const BAR_X = 206;
-const BAR_W = 280;
+/** Bar boxes in Row (spec §2.1): HP x 423, MP x 643, both y 166, 214 × 17. */
+const HP_X = 423;
+const MP_X = 643;
+const BAR_Y = 166;
+const BAR_W = 214;
+const BAR_H = 17;
 const FILL_W = BAR_W - 2;
+const FILL_H = BAR_H - 2;
 const TEXT_IN = 6;
 const LOW = 0.3;
 const FILL_TIME = 0.3;
 const EXP_TIME = 0.4;
 const PULSE = 0.5;
-const GLOW_T = 0.4;
 const LOW_GLOW_T = 0.3;
+/** Glass in HUD_BarHP.png: (3, 11, 26) at alpha 158/255. A Frame on top brings the track to TrackAlpha. */
+const ART_GLASS_ALPHA = 158 / 255;
+const GLASS_T = (1 - VitalColors.TrackAlpha) / (1 - ART_GLASS_ALPHA);
+
+interface BarColors {
+	readonly from: Color3;
+	readonly to: Color3;
+	readonly glow: Color3;
+	/** Glow ImageTransparency (1 − the box-shadow alpha). */
+	readonly glowT: number;
+	/** Top 1 px highlight BackgroundTransparency. */
+	readonly highlightT: number;
+}
+
+/** Mockup v0.17 .hbar i / .hbar.mp i. */
+const HP_COLORS: BarColors = { from: VitalColors.HpFrom, to: VitalColors.HpTo, glow: VitalColors.HpGlow, glowT: 0.6, highlightT: 0.65 };
+const MP_COLORS: BarColors = { from: VitalColors.MpFrom, to: VitalColors.MpTo, glow: VitalColors.MpGlow, glowT: 0.55, highlightT: 0.7 };
+const SHADE_T = 0.8;
 
 /** Tint every strip of a horizontal slice. */
 function tint(hs: HSlice, color: Color3, transparency: number) {
@@ -36,6 +59,7 @@ const gradient = (a: Color3, b: Color3) => new ColorSequence(a, b);
 class Bar {
 	private readonly fill: Frame;
 	private readonly gradient: UIGradient;
+	private readonly inset: Frame[];
 	private readonly glow: HSlice;
 	private readonly glowPad: number;
 	private readonly value: TextLabel;
@@ -45,57 +69,85 @@ class Bar {
 
 	constructor(
 		row: Frame,
-		name: string,
-		y: number,
-		h: number,
-		track: UIImage,
-		glow: UIImage,
-		private readonly colors: [Color3, Color3],
+		name: "HP" | "MP",
+		x: number,
+		private readonly colors: BarColors,
 	) {
+		const H = Assets.HUD;
+		// Both bars use the 17 px HP art now (same height); BarMP / FillGlowMP stay for the phone layout.
+		const track = H.BarHP;
 		const pad = track.pad ?? 0;
 		const t = hSliceImage(track, {
 			Name: `${name}Track`,
-			Position: UDim2.fromOffset(BAR_X - pad, y - pad),
+			Position: UDim2.fromOffset(x - pad, BAR_Y - pad),
 			Size: UDim2.fromOffset(BAR_W + pad * 2, track.px.Y / track.scale),
 			ZIndex: 1,
 			Parent: row,
 		});
-		this.glowPad = glow.pad ?? 0;
-		this.glow = hSliceImage(glow, {
-			Name: `${name}FillGlow`,
-			Position: UDim2.fromOffset(BAR_X + 1 - this.glowPad, y + 1 - this.glowPad),
+		make("Frame", {
+			Name: `${name}Glass`,
+			BackgroundColor3: VitalColors.Track,
+			BackgroundTransparency: GLASS_T,
+			BorderSizePixel: 0,
+			Position: UDim2.fromOffset(x + 1, BAR_Y + 1),
+			Size: UDim2.fromOffset(FILL_W, FILL_H),
 			ZIndex: 2,
 			Parent: row,
 		});
-		tint(this.glow, HudColors.FillGlow, GLOW_T);
-		this.gradient = make("UIGradient", { Color: gradient(colors[0], colors[1]) });
+		const glow = H.FillGlowHP;
+		this.glowPad = glow.pad ?? 0;
+		this.glow = hSliceImage(glow, {
+			Name: `${name}FillGlow`,
+			Position: UDim2.fromOffset(x + 1 - this.glowPad, BAR_Y + 1 - this.glowPad),
+			ZIndex: 3,
+			Parent: row,
+		});
+		this.gradient = make("UIGradient", { Color: gradient(colors.from, colors.to) });
+		const highlight = make("Frame", {
+			Name: "Highlight",
+			BackgroundColor3: VitalColors.Highlight,
+			BackgroundTransparency: colors.highlightT,
+			BorderSizePixel: 0,
+			Size: new UDim2(1, 0, 0, 1),
+		});
+		const shade = make("Frame", {
+			Name: "Shade",
+			AnchorPoint: new Vector2(0, 1),
+			Position: UDim2.fromScale(0, 1),
+			BackgroundColor3: VitalColors.Shade,
+			BackgroundTransparency: SHADE_T,
+			BorderSizePixel: 0,
+			Size: new UDim2(1, 0, 0, 2),
+		});
+		this.inset = [highlight, shade];
 		this.fill = make(
 			"Frame",
 			{
 				Name: `${name}Fill`,
 				BackgroundColor3: HudColors.White,
 				BorderSizePixel: 0,
-				Position: UDim2.fromOffset(BAR_X + 1, y + 1),
-				Size: UDim2.fromOffset(FILL_W, h - 2),
-				ZIndex: 3,
+				Position: UDim2.fromOffset(x + 1, BAR_Y + 1),
+				Size: UDim2.fromOffset(FILL_W, FILL_H),
+				ZIndex: 4,
 				Parent: row,
 			},
-			[this.gradient],
+			[this.gradient, highlight, shade],
 		);
 		const text = (role: typeof HudText.BarLabel, align: Enum.TextXAlignment, textName: string) =>
 			hudText(role, {
 				Name: textName,
-				Position: UDim2.fromOffset(BAR_X + TEXT_IN, y),
-				Size: UDim2.fromOffset(BAR_W - TEXT_IN * 2, h),
+				Position: UDim2.fromOffset(x + TEXT_IN, BAR_Y),
+				Size: UDim2.fromOffset(BAR_W - TEXT_IN * 2, BAR_H),
 				TextXAlignment: align,
 				TextColor3: HudColors.White,
-				ZIndex: 4,
+				ZIndex: 5,
 				Parent: row,
 			});
 		text(HudText.BarLabel, Enum.TextXAlignment.Left, `${name}Label`).Text = name === "HP" ? S.hp : S.mp;
 		this.value = text(HudText.BarValue, Enum.TextXAlignment.Right, `${name}Value`);
-		MenuDebug.box(`${name} track`, t.frame, row, [BAR_X - pad, y - pad, BAR_W + pad * 2, h + pad * 2]);
-		MenuDebug.box(`${name} fill (full)`, this.fill, row, [BAR_X + 1, y + 1, FILL_W, h - 2]);
+		this.setLow(false, true);
+		MenuDebug.box(`${name} track`, t.frame, row, [x - pad, BAR_Y - pad, BAR_W + pad * 2, BAR_H + pad * 2]);
+		MenuDebug.box(`${name} fill (full)`, this.fill, row, [x + 1, BAR_Y + 1, FILL_W, FILL_H]);
 	}
 
 	set(cur: number, max: number, lowCheck: boolean): void {
@@ -106,7 +158,7 @@ class Bar {
 		const first = this.fraction < 0;
 		this.fraction = f;
 		const w = FILL_W * f;
-		const size = UDim2.fromOffset(w, this.fill.Size.Y.Offset);
+		const size = UDim2.fromOffset(w, FILL_H);
 		// Caps of the glow art are 20 px each: never draw it narrower than both caps.
 		const glowSize = UDim2.fromOffset(math.max(w + this.glowPad * 2, 40), this.glow.frame.Size.Y.Offset);
 		this.fill.Visible = f > 0;
@@ -120,15 +172,17 @@ class Bar {
 		tween(this.glow.frame, Ease.quadOut(FILL_TIME), { Size: glowSize });
 	}
 
-	/** Low HP: red gradient + red glow, pulsing (Full effects only). */
+	/** Low HP: red gradient + red glow, no highlight / shade, pulsing (Full effects only). */
 	setLow(on: boolean, force = false): void {
 		if (on === this.low && !force) return;
 		this.low = on;
 		for (const p of this.pulses) p.Cancel();
 		this.pulses = [];
-		this.gradient.Color = on ? gradient(HudColors.LowFrom, HudColors.LowTo) : gradient(this.colors[0], this.colors[1]);
-		const glowT = on ? LOW_GLOW_T : GLOW_T;
-		tint(this.glow, on ? HudColors.LowGlow : HudColors.FillGlow, glowT);
+		const c = this.colors;
+		this.gradient.Color = on ? gradient(VitalColors.LowFrom, VitalColors.LowTo) : gradient(c.from, c.to);
+		const glowT = on ? LOW_GLOW_T : c.glowT;
+		tint(this.glow, on ? VitalColors.LowGlow : c.glow, glowT);
+		for (const f of this.inset) f.Visible = !on;
 		this.fill.BackgroundTransparency = 0;
 		if (!on || Effects.get() !== "Full") return;
 		// Mockup `lowp`: opacity 1 ↔ .6 on the fill and its glow. One looping tween per instance.
@@ -145,39 +199,16 @@ class Bar {
 export class Vitals {
 	private readonly hp: Bar;
 	private readonly mp: Bar;
-	private readonly level: TextLabel;
-	private readonly title: TextLabel;
 	private readonly expFill: Frame;
 	private readonly expGlow: HSlice;
 	private expFraction = -1;
 
 	constructor(row: Frame, expLine: Frame) {
-		const H = Assets.HUD;
-		this.hp = new Bar(row, "HP", 148, 17, H.BarHP, H.FillGlowHP, [HudColors.HpFrom, HudColors.HpTo]);
-		this.mp = new Bar(row, "MP", 170, 13, H.BarMP, H.FillGlowMP, [HudColors.MpFrom, HudColors.MpTo]);
-
-		const line = frame({ Name: "LevelLine", Position: UDim2.fromOffset(BAR_X, 125), Size: UDim2.fromOffset(BAR_W, 18), Parent: row }, [
-			make("UIListLayout", {
-				FillDirection: Enum.FillDirection.Horizontal,
-				Padding: new UDim(0, 7),
-				VerticalAlignment: Enum.VerticalAlignment.Center,
-				SortOrder: Enum.SortOrder.LayoutOrder,
-			}),
-		]);
-		const part = (role: typeof HudText.Level, order: number, t: number) =>
-			hudText(role, {
-				AutomaticSize: Enum.AutomaticSize.X,
-				Size: UDim2.fromOffset(0, 18),
-				TextColor3: HudColors.Text,
-				TextTransparency: t,
-				LayoutOrder: order,
-				Parent: line,
-			});
-		this.level = part(HudText.Level, 1, 0);
-		this.title = part(HudText.LevelTitle, 2, 0.25);
-		MenuDebug.box("level line", line, row, [BAR_X, 125, BAR_W, 18]);
+		this.hp = new Bar(row, "HP", HP_X, HP_COLORS);
+		this.mp = new Bar(row, "MP", MP_X, MP_COLORS);
 
 		// EXP: 3 px track on the screen edge, green fill, glow behind it.
+		const H = Assets.HUD;
 		this.expGlow = hSliceImage(H.ExpGlow, {
 			Name: "ExpGlow",
 			Position: UDim2.fromOffset(-(H.ExpGlow.pad ?? 0), -(H.ExpGlow.pad ?? 0)),
@@ -203,13 +234,8 @@ export class Vitals {
 		this.mp.set(mp, mpMax, false);
 	}
 
-	setLevel(level: number, title: string): void {
-		setText(this.level, fill(S.level, { n: level }));
-		setText(this.title, title);
-	}
-
-	setExp(exp: number, expMax: number): void {
-		const f = expMax > 0 ? math.clamp(exp / expMax, 0, 1) : 0;
+	/** EXP line fraction (0–1). */
+	setExp(f: number): void {
 		if (f === this.expFraction) return;
 		const first = this.expFraction < 0;
 		this.expFraction = f;

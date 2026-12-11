@@ -1,7 +1,8 @@
 // src/shared/UI/HUD/index.ts
-// Combat HUD (docs/ui/hud.md): one bottom-centre block (vitals + effect tray left, Q E R F + T centre,
-// quick slots 1-3 right), the EXP line on the screen edge and the effect cards top-right. Built once on
-// join, updated only through the API below (no polling, no per-frame loops).
+// Combat HUD (docs/ui/hud.md, mockup v0.17): one bottom-centre block (HP | MP side by side, Q E R F + T
+// centred above them, quick slots 1-3 right of MP, effect tray left of HP), the identity block bottom-left,
+// the EXP line on the screen edge and the effect cards top-right. Built once on join, updated only through
+// the API below (no polling, no per-frame loops).
 import { Players, UserInputService } from "@rbxts/services";
 import { frame, make } from "../Builder";
 import { UILog } from "../Log";
@@ -12,6 +13,7 @@ import { Screen } from "../SystemWindow/Screen";
 import { Ease, tween } from "../Theme";
 import { timed } from "./HudParts";
 import { HudColors } from "./HudTheme";
+import { Identity } from "./Identity";
 import { Slot, SlotKey, SlotSize } from "./Slot";
 import { StatusEffects } from "./StatusEffects";
 import { Vitals } from "./Vitals";
@@ -46,17 +48,21 @@ const HOTKEYS = new Map<Enum.KeyCode, SlotKey>([
 	[Enum.KeyCode.Two, "2"],
 	[Enum.KeyCode.Three, "3"],
 ]);
-/** Slot boxes in Row (spec §2.1): x, y, size. Bottoms at y 183. */
+/** Slot boxes in Row (spec §2.1): x, y, size. Skills end at y 157 (above the bars), quick slots at 183. */
 const LAYOUT: Record<SlotKey, [number, number, SlotSize]> = {
-	Q: [503, 135, 48],
-	E: [557, 135, 48],
-	R: [611, 135, 48],
-	F: [665, 135, 48],
-	T: [719, 124, 59],
-	"1": [794, 144, 39],
-	"2": [839, 144, 39],
-	"3": [884, 144, 39],
+	Q: [503, 109, 48],
+	E: [557, 109, 48],
+	R: [611, 109, 48],
+	F: [665, 109, 48],
+	T: [719, 98, 59],
+	"1": [867, 144, 39],
+	"2": [912, 144, 39],
+	"3": [957, 144, 39],
 };
+/** Effect tray (spec §4.2): right edge 413 (.7em left of the HP bar), bottom 183, width 175 = 4 chips a row. */
+const TRAY_RIGHT = 413;
+const TRAY_BOTTOM = 183;
+const TRAY_W = 175;
 /** Bottom strip holding Row + Exp: tall enough for several tray rows above the 200 px row (no clipping when dimmed). */
 const STRIP_H = 420;
 const DIM_ROW = 0.75;
@@ -70,7 +76,10 @@ interface Parts {
 	readonly dimGroup: CanvasGroup;
 	readonly row: Frame;
 	readonly exp: Frame;
+	/** Row, Exp and Identity: plain Frames, moved into dimGroup while dimmed. */
+	readonly dimmable: readonly Frame[];
 	readonly vitals: Vitals;
+	readonly identity: Identity;
 	readonly slots: Map<SlotKey, Slot>;
 }
 
@@ -108,7 +117,7 @@ function build(): Parts {
 
 	const stripProps = { AnchorPoint: new Vector2(0, 1), Position: UDim2.fromScale(0, 1), Size: new UDim2(1, 0, 0, STRIP_H) };
 	const strip = frame({ Name: "Bottom", ...stripProps, Parent: root });
-	// Only used while dimmed: Row and Exp move into it for the fade, then back (spec §5.4).
+	// Only used while dimmed: Row, Exp and Identity move into it for the fade, then back (spec §5.4).
 	const dimGroup = make("CanvasGroup", { Name: "Dimmed", BackgroundTransparency: 1, BorderSizePixel: 0, Visible: false, ...stripProps, Parent: root });
 	const row = frame({ Name: "Row", AnchorPoint: new Vector2(0.5, 1), Position: UDim2.fromScale(0.5, 1), Size: UDim2.fromOffset(1280, 200), Parent: strip });
 	const exp = make("Frame", {
@@ -121,12 +130,16 @@ function build(): Parts {
 		BorderSizePixel: 0,
 		Parent: strip,
 	});
-	const tray = frame({ Name: "Tray", AnchorPoint: new Vector2(0, 1), Position: UDim2.fromOffset(206, 120), Size: UDim2.fromOffset(280, 0), AutomaticSize: Enum.AutomaticSize.Y, Parent: row }, [
+	// Newest chip (first) at the bottom-right, nearest the HP bar; later rows stack upward (mockup row-reverse + wrap-reverse).
+	const trayProps = { AnchorPoint: new Vector2(1, 1), Position: UDim2.fromOffset(TRAY_RIGHT, TRAY_BOTTOM), Size: UDim2.fromOffset(TRAY_W, 0) };
+	const tray = frame({ Name: "Tray", ...trayProps, AutomaticSize: Enum.AutomaticSize.Y, Parent: row }, [
 		make("UIGridLayout", {
 			CellSize: UDim2.fromOffset(32, 47),
 			CellPadding: UDim2.fromOffset(6, 6),
 			FillDirection: Enum.FillDirection.Horizontal,
-			StartCorner: Enum.StartCorner.TopLeft,
+			StartCorner: Enum.StartCorner.BottomRight,
+			HorizontalAlignment: Enum.HorizontalAlignment.Right,
+			VerticalAlignment: Enum.VerticalAlignment.Bottom,
 			SortOrder: Enum.SortOrder.LayoutOrder,
 		}),
 	]);
@@ -136,6 +149,7 @@ function build(): Parts {
 	StatusEffects.mount(tray, cards);
 
 	const vitals = new Vitals(row, exp);
+	const identity = new Identity(strip);
 	const slots = new Map<SlotKey, Slot>();
 	const keyText = (k: SlotKey) => {
 		const i = SKILL_KEYS.indexOf(k as (typeof SKILL_KEYS)[number]);
@@ -147,7 +161,7 @@ function build(): Parts {
 		slots.set(k, s);
 		MenuDebug.box(`slot ${k}`, s.button, row, [x, y, size, size]);
 	}
-	MenuDebug.box("tray (bottom-left at 206, 120)", tray, row);
+	MenuDebug.box("tray (bottom-right at 413, 183, width 175)", tray, row);
 	MenuDebug.box("cards column", cards, root);
 
 	UserInputService.InputBegan.Connect((input, processed) => {
@@ -160,7 +174,7 @@ function build(): Parts {
 	gui.Parent = Players.LocalPlayer.WaitForChild("PlayerGui");
 	buildMs = (os.clock() - t0) * 1000;
 	UILog.debug(`[HUD] built in ${string.format("%.2f", buildMs)} ms`);
-	return { gui, root, strip, dimGroup, row, exp, vitals, slots };
+	return { gui, root, strip, dimGroup, row, exp, dimmable: [row, exp, identity.frame], vitals, identity, slots };
 }
 
 const get = () => {
@@ -195,10 +209,15 @@ export const HUD = {
 		timed("setVitals", () => get().vitals.setVitals(hp, hpMax, mpNow, mpMax));
 	},
 	setLevel(level: number, title: string) {
-		timed("setLevel", () => get().vitals.setLevel(level, title));
+		timed("setLevel", () => get().identity.setLevel(level, title));
 	},
+	/** EXP line on the screen edge + "EXP xx.x%" in the identity block. */
 	setExp(exp: number, expMax: number) {
-		timed("setExp", () => get().vitals.setExp(exp, expMax));
+		const f = expMax > 0 ? math.clamp(exp / expMax, 0, 1) : 0;
+		timed("setExp", () => {
+			get().vitals.setExp(f);
+			get().identity.setExp(f);
+		});
 	},
 	/** 5 entries, Q E R F T. */
 	setSkills(list: (HudSkill | undefined)[]) {
@@ -242,16 +261,14 @@ export const HUD = {
 			if (!p.dimGroup.Visible) {
 				p.dimGroup.GroupTransparency = 0;
 				p.dimGroup.Visible = true;
-				p.row.Parent = p.dimGroup;
-				p.exp.Parent = p.dimGroup;
+				for (const f of p.dimmable) f.Parent = p.dimGroup;
 			}
 			tween(p.dimGroup, Ease.quadOut(DIM_TIME), { GroupTransparency: DIM_ROW });
 			return;
 		}
 		tween(p.dimGroup, Ease.quadOut(DIM_TIME), { GroupTransparency: 0 }).Completed.Once((state) => {
 			if (token !== dimToken || state !== Enum.PlaybackState.Completed) return;
-			p.row.Parent = p.strip;
-			p.exp.Parent = p.strip;
+			for (const f of p.dimmable) f.Parent = p.strip;
 			p.dimGroup.Visible = false;
 		});
 	},

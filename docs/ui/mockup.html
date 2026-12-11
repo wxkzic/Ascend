@@ -45,7 +45,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 
 <header class="top">
 <h1>System window kit · notifications</h1>
-<p>Prototype v0.15 for the Roblox build: layered hologram renderer with synthesised sound. Move the mouse over the screen to tilt the window.</p>
+<p>Prototype v0.17 for the Roblox build: layered hologram renderer with synthesised sound. Move the mouse over the screen to tilt the window.</p>
 </header>
 
 <main class="main">
@@ -123,8 +123,8 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 .jt{margin:0;display:grid;grid-template-columns:auto auto;gap:.35em .55em;align-items:baseline}.jt dt{font-size:.7em;letter-spacing:.14em;opacity:.8;text-align:right}.jt dd{margin:0;font-weight:600;font-size:1.05em}
 .xl{display:flex;justify-content:space-between;font-size:.72em;letter-spacing:.1em;margin-bottom:.4em;font-variant-numeric:tabular-nums}
 .pill{position:relative;height:.85em;border:1px solid rgba(225,245,255,.75);border-radius:1em;padding:2px;box-shadow:0 0 .5em rgba(90,190,255,.35),inset 0 0 .4em rgba(90,190,255,.2)}
-.pill i{display:block;height:100%;border-radius:1em;background:linear-gradient(90deg,#9fdcff,#f2fbff);box-shadow:0 0 .6em rgba(120,210,255,.9);transition:width .5s}
-.pill.mp i{background:linear-gradient(90deg,#5c8dff,#d3e2ff)}.pill.xp{height:.6em}.pill.xp i{background:linear-gradient(90deg,#3dff7a,#c9ffd9);box-shadow:0 0 .5em rgba(61,255,122,.7)}
+.pill i{display:block;height:100%;border-radius:1em;background:linear-gradient(90deg,#0fae9f,#38dcc8);box-shadow:0 0 .6em rgba(40,220,200,.6);transition:width .5s}
+.pill.mp i{background:linear-gradient(90deg,#2b4fe0,#5b7fff);box-shadow:0 0 .6em rgba(70,110,255,.6)}.pill.xp{height:.6em}.pill.xp i{background:linear-gradient(90deg,#3dff7a,#c9ffd9);box-shadow:0 0 .5em rgba(61,255,122,.7)}
 .vit{padding:.75em 1.1em;display:grid;grid-template-columns:1fr 1fr auto;gap:1.5em;align-items:center}
 .vr{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:.7em;align-items:center}
 .vi{grid-row:1/3;display:flex;flex-direction:column;align-items:center;font-size:.76em;font-weight:600;letter-spacing:.1em}
@@ -301,15 +301,20 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 .treq{font-size:.78em;display:flex;flex-direction:column;gap:.2em}.treq .ok{color:#8dffb4}.treq .no{color:#ff8fa3}
 .tdet .sb{margin-top:auto}
 .tpc{font-size:.8em;letter-spacing:.14em;padding:.3em .8em;border:1px solid rgba(225,245,255,.45);background:rgba(4,12,26,.6)}.tpc b{font-size:1.25em;margin-left:.4em}
-.hpc{position:absolute;left:calc(50% - 31em);bottom:1.2em;width:20em;display:flex;flex-direction:column;gap:.35em}
+.hpc{position:absolute;left:50%;transform:translateX(-50%);bottom:1.2em;width:31em;display:grid;grid-template-columns:1fr 1fr;column-gap:.5em;row-gap:.3em}
+.hid{position:absolute;left:1.6em;bottom:1.1em;display:flex;align-items:center;gap:1em}
+.cls{width:2.7em;height:2.7em;transform:rotate(45deg);border:1px solid rgba(225,245,255,.7);background:rgba(4,12,26,.72);box-shadow:0 0 .6em rgba(90,190,255,.4),inset 0 0 .6em rgba(90,190,255,.2);display:grid;place-items:center}.cls i{width:.95em;height:.95em;border:1px solid rgba(160,220,255,.8);background:rgba(110,195,255,.22)}
+.hid .lv{font-size:1.55em;font-weight:700;line-height:1;text-shadow:0 0 .35em rgba(92,200,255,.8)}
+.hid .htt{font-size:.9em;opacity:.85;margin-top:.2em}.hid .xpt{font-size:.7em;color:#8dffb4;margin-top:.15em;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.hpc .tray{position:absolute;right:calc(100% + .7em);bottom:0;width:12.5em;flex-direction:row-reverse;flex-wrap:wrap-reverse}
 .hlv{display:flex;align-items:baseline;gap:.6em;font-size:.85em;text-shadow:0 0 .3em rgba(92,200,255,.8)}.hlv b{font-weight:700}.hlv span{opacity:.75}
-.hbar{position:relative;height:1.2em;border:1px solid rgba(225,245,255,.55);background:rgba(4,12,26,.62);box-shadow:0 0 .5em rgba(90,190,255,.22)}
-.hbar i{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(90deg,#8fd6ff,#eaf8ff);box-shadow:0 0 .6em rgba(120,210,255,.6);transition:width .3s}
-.hbar.mp{height:.95em}.hbar.mp i{background:linear-gradient(90deg,#4f7dff,#c9dcff)}
+.hbar{position:relative;height:1.2em;border:1px solid rgba(225,245,255,.55);background:rgba(2,7,18,.86);box-shadow:0 0 .5em rgba(90,190,255,.22)}
+.hbar i{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(90deg,#0fae9f,#38dcc8);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.2),0 0 .5em rgba(40,220,200,.4);transition:width .3s}
+.stage[data-dev=phone] .hbar.mp{height:.95em}.hbar.mp i{background:linear-gradient(90deg,#2b4fe0,#5b7fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -2px 0 rgba(0,0,0,.2),0 0 .5em rgba(70,110,255,.45)}
 .hbar.low i{background:linear-gradient(90deg,#ff3d5e,#ff9fb0);box-shadow:0 0 .7em rgba(255,61,94,.7);animation:lowp 1s ease-in-out infinite}@keyframes lowp{50%{opacity:.6}}
 .hbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 .5em;font-size:.7em;font-weight:600;color:#fff;text-shadow:0 0 .25em #000,0 0 .5em #000}.hbar em{font-style:normal;font-variant-numeric:tabular-nums}
-.skb{position:absolute;left:calc(50% - 9.8em);bottom:1.2em;display:flex;align-items:flex-end;gap:.45em}
-.qs{position:absolute;left:calc(50% + 11em);bottom:1.2em;display:flex;gap:.45em}
+.skb{position:absolute;left:50%;transform:translateX(-50%);bottom:3.1em;display:flex;align-items:flex-end;gap:.45em}
+.qs{position:absolute;left:calc(50% + 16.2em);bottom:1.2em;display:flex;gap:.45em}
 .sl{position:relative;width:3.4em;height:3.4em;border:1px solid rgba(225,245,255,.5);background:rgba(4,12,26,.62);box-shadow:0 0 .45em rgba(90,190,255,.22),inset 0 0 .6em rgba(90,190,255,.08);color:#dff4ff;font:inherit;cursor:pointer;padding:0;display:grid;place-items:center;overflow:hidden;transition:border-color .15s,box-shadow .15s}
 .sl:hover:not(.lock){border-color:rgba(225,245,255,.9);box-shadow:0 0 .8em rgba(90,190,255,.5)}
 .sl.lock{border-style:dashed;opacity:.5;cursor:default}
@@ -324,9 +329,10 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 .atk,.joy{display:none}
 .xpl{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(200,235,255,.12)}.xpl i{display:block;height:100%;width:0;background:#3dff7a;box-shadow:0 0 6px #3dff7a;transition:width .4s}
 /* phone: stick bottom-left, attack + skill arc bottom-right, vitals top-left */
-.stage[data-dev=phone] .hpc{left:54px;top:calc(var(--inset) + 2px);bottom:auto;width:15em}
-.stage[data-dev=phone] .hpc .tray{order:3;justify-content:flex-start}
-.stage[data-dev=phone] .skb{left:auto;right:56px;bottom:12px;width:16em;height:12.5em;display:block}
+.stage[data-dev=phone] .hpc{transform:none;display:flex;flex-direction:column;gap:.35em;left:54px;top:calc(var(--inset) + 2px);bottom:auto;width:15em}
+.stage[data-dev=phone] .hpc .tray{order:3;position:static;width:100%;flex-direction:row;flex-wrap:wrap;justify-content:flex-start}
+.stage[data-dev=phone] .hid{display:none}
+.stage[data-dev=phone] .skb{transform:none;left:auto;right:56px;bottom:12px;width:16em;height:12.5em;display:block}
 .stage[data-dev=phone] .skb .sl{position:absolute;border-radius:50%;width:3.5em;height:3.5em}
 .stage[data-dev=phone] .skb .atk{display:grid;right:0;bottom:0;width:6em;height:6em}
 .stage[data-dev=phone] .skb [data-k="0"]{right:7em;bottom:.2em}.stage[data-dev=phone] .skb [data-k="1"]{right:6.4em;bottom:4.1em}
@@ -369,8 +375,9 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <div class="safe" id="safe" hidden><div class="sTop"><span>Roblox top bar · GuiInset ≈ 58 px</span></div><div class="sL"></div><div class="sR"></div></div>
 <p class="idle" id="idle">Fire a notification from the test bench</p>
 <div class="hud" id="hud">
-<div class="hpc"><div class="tray" id="tray" aria-label="Active effects"></div><div class="hlv"><b id="hLv">Lv.18</b><span id="hName">Gate Walker</span></div>
+<div class="hpc"><div class="tray" id="tray" aria-label="Active effects"></div>
 <div class="hbar hp" id="hHp" role="meter" aria-label="HP"><i></i><span><b>HP</b><em></em></span></div><div class="hbar mp" id="hMp" role="meter" aria-label="MP"><i></i><span><b>MP</b><em></em></span></div></div>
+<div class="hid"><div class="cls" aria-hidden="true"><i></i></div><div><div class="lv" id="hLv">Lv.18</div><div class="htt" id="hName">Gate Walker</div><div class="xpt" id="hXpT">EXP 0%</div></div></div>
 <div class="skb" id="skb"></div>
 <div class="qs" id="qs"></div>
 <div class="joy" id="joy" aria-hidden="true"><i></i></div>
@@ -447,7 +454,7 @@ form :focus-visible{outline:2px solid var(--cy);outline-offset:1px}
 <div class="card">
 <h2>Character windows</h2>
 <div class="fire">
-<button class="btn wide" data-f="status">Status<small>own window · level, HP/MP, stat points</small></button>
+<button class="btn wide" data-f="status">Status<small>own window · level, HP/MP, ability points</small></button>
 <button class="btn wide" data-f="tree">Skill Tree<small>own window · spend tree points, unlock skills and passives</small></button>
 <button class="btn" data-f="tp">+5 tree points<small>test</small></button>
 <button class="btn" data-f="equip">Equipment<small>character + 8 slots</small></button>
@@ -559,7 +566,7 @@ td{color:#b7c9db}
 <tr><td>Buffs and debuffs</td><td>Frame + UIStroke card (label, light bar with name and level, one-line effect) for 2.4 s, max 2 at once; then a 40 px icon slot in a UIGridLayout tray with a draining line and seconds. Same effect again: refresh timer and stack ×n, no new card</td></tr>
 <tr><td>Equipment page</td><td>ViewportFrame + WorldModel holding a clone of the player's character, so skin and every equipped Accessory show; drag to rotate the camera. Hide = Transparency 1 on that piece of the clone only (the item stays equipped). Hologram = ViewportFrame ImageColor3 / Ambient / LightColor tint + scanline ImageLabel (Highlight does not render in viewports). Rails: Frames + UIStroke, end points from Camera:WorldToViewportPoint on the clone's parts</td></tr>
 <tr><td>Skill tree</td><td>Top-down web from one core node: skill nodes (squares, rank badge), passives (small squares), the ultimate (diamond) gated behind 10 spent points. Lines are Frames with 45° corner pieces (or one ImageLabel per link). Unlocks are validated on the server; skill nodes fire the same Skill acquired / level-up System window</td></tr>
-<tr><td>Combat HUD</td><td>PC: one bottom-centre block (vitals + effects left, 4 skills + ultimate centre, 3 quick slots right, EXP line on the screen edge). Phone: stick bottom-left, attack button with a skill arc bottom-right, vitals top-left, quick slots bottom-centre. Slots are ImageButtons with UIStroke; cooldown = UIGradient sweep or a rotating half-mask; bars = Frame + UIGradient</td></tr>
+<tr><td>Combat HUD</td><td>PC (Star Resonance style): HP bar left and MP bar right, side by side at the bottom centre (HP teal, MP royal blue, same weight, dark track); skills + ultimate centred above them; quick slots right of the MP bar; effect chips left of the HP bar; class badge, level, title and EXP % in the bottom-left corner; EXP line across the screen edge. Phone: stick bottom-left, attack button with a skill arc bottom-right, vitals top-left, quick slots bottom-centre. Slots are ImageButtons with UIStroke; cooldown = UIGradient sweep or a rotating half-mask; bars = Frame + UIGradient</td></tr>
 <tr><td>Menus and System windows</td><td>Potions, food and scrolls never block: the menu stays open and the effect shows in the buff tray. Items that trigger a System window (rune stones, skill books) fold the open menu, play the window, then restore the menu on the same tab and item. In combat, consumables go on a quick-use bar</td></tr>
 <tr><td>Skill acquired</td><td>Same notification frame; skill row = Frame + UIStroke with name and level TextLabels; effect and cost lines are RichText. Fired by the server when a skill is learned (quest reward, rune stone, level unlock)</td></tr>
 <tr><td>Status page</td><td>TextLabels for level, job, title; bars = Frame + UICorner + UIGradient fill tweened on Size X; stat rows with TextButtons for + / −. Points are sent once on Confirm through a RemoteFunction and the server checks them</td></tr>
@@ -599,7 +606,7 @@ SystemUI.notify({
 	kind = "prompt",
 	title = "NOTIFICATION",
 	lines = {
-		"You have been registered as a Player.",
+		"You have qualified to become a Player.",
 		'The offer expires in &lt;font color="#FF3D5E"&gt;[timer]&lt;/font&gt;.',
 		"Will you accept?",
 	},
@@ -911,10 +918,10 @@ const IC={
 
 /* presets (sample copy) */
 const P={
- prompt:()=>({kind:'prompt',title:'Notification',icon:true,lines:['You have been registered as a Player.','The offer expires in <font color="#FF3D5E">[timer]</font>.','Will you accept?'],actions:[{id:'yes',label:'Yes',primary:true},{id:'no',label:'No',cancel:true}],timeout:10}),
+ prompt:()=>({kind:'prompt',title:'Notification',icon:true,lines:['You have qualified to become a Player.','The offer expires in <font color="#FF3D5E">[timer]</font>.','Will you accept?'],actions:[{id:'yes',label:'Yes',primary:true},{id:'no',label:'No',cancel:true}],timeout:10}),
  classChange:()=>({kind:'class',title:'Notification',icon:true,lines:['Your class has changed'],from:'Wanderer',to:'Gatebreaker',actions:[{id:'ok',check:true,primary:true,cancel:true}]}),
- quest:()=>({kind:'quest',title:'Quest info',icon:true,sub:'[Daily Quest issued: <b><i>Gate Patrol</i></b>]',goals:[['Defeat gate monsters',30,30],['Clear an E-rank gate',1,1],['Collect mana crystals',6,10]],warn:'WARNING: Finish your daily quests before reset, or face a <font color="#FF3D5E">penalty</font>.',actions:[{id:'ok',check:true,primary:true,cancel:true}]}),
- rewards:()=>({kind:'rewards',title:'Quest rewards',icon:false,lines:['You received rewards.'],items:['HP/MP Restored','Stat Points +5','Skill: <b><i>Swift Step</i></b>'],ask:'Accept these rewards?',actions:[{id:'yes',label:'Yes',primary:true},{id:'no',label:'No',cancel:true}]}),
+ quest:()=>({kind:'quest',title:'Quest info',icon:true,sub:'[Daily Quest: <b><i>Gate Patrol</i></b> has arrived.]',goals:[['Defeat gate monsters',30,30],['Clear an E-rank gate',1,1],['Collect mana crystals',6,10]],warn:'WARNING: Unfinished daily quests carry a <font color="#FF3D5E">penalty</font> at reset.',actions:[{id:'ok',check:true,primary:true,cancel:true}]}),
+ rewards:()=>({kind:'rewards',title:'Quest rewards',icon:false,lines:['You received rewards.'],items:['Full Recovery','Ability Points +5','Skill: <b><i>Swift Step</i></b>'],ask:'Accept these rewards?',actions:[{id:'yes',label:'Yes',primary:true},{id:'no',label:'No',cancel:true}]}),
  item:()=>({kind:'item',label:'Item',name:"Gatewarden's Key",diff:'B-rank',cat:'Key',desc:'Opens the sealed door on the lowest floor. Drops only from the floor guardian.',actions:[{id:'ok',check:true,primary:true,cancel:true}]})
 };
 
@@ -995,7 +1002,7 @@ function resolve(n,choice){
  snd(choice==='timeout'?'warn':(choice==='no'?'no':'ok'));
  if(choice==='timeout'&&n.actions)penalty();
  if(n.kind==='item'&&choice==='ok')addItem('key',1);
- if(n.kind==='rewards'&&choice==='yes'){PL.ap+=5;PL.hp=PL.mp=1;log('status','HP/MP Restored, +5 stat points','g');setTimeout(()=>learnSkill('swift'),300);if(S.menu&&M.tab==='status')renderMenu()}
+ if(n.kind==='rewards'&&choice==='yes'){PL.ap+=5;PL.hp=PL.mp=1;log('status','Full Recovery, +5 ability points','g');setTimeout(()=>learnSkill('swift'),300);if(S.menu&&M.tab==='status')renderMenu()}
  if(n.kind==='quest'&&choice==='ok')setTimeout(()=>gainExp(Math.round(expMax(PL.lv)*.45)),400);
  setTimeout(()=>snd('close'),70);const w=n.el;w.style.pointerEvents='none';
  n.holo.close().then(()=>{n.ro.disconnect();w.remove();S.act=null;
@@ -1028,7 +1035,7 @@ function toast(o){
   if(ef.card?.isConnected&&!ef.card.closing){ef.card.querySelector('.cn').textContent=' ×'+ef.stacks;clearTimeout(ef.ct);ef.ct=setTimeout(()=>dropCard(ef),CARD_MS)}
   timerAnim(ef);clearTimeout(ef.xt);ef.xt=setTimeout(()=>expire(ef),o.dur*1000);snd('toast');log('stacked',`${o.name} ×${ef.stacks} · timer refreshed to ${o.dur}s`,'m');return}
  ef={...o,stacks:1,end:now+o.dur*1000};EFF.set(o.name,ef);
- const lbl=o.kind==='buff'?'Buff':'Debuff',c=document.createElement('div');c.className='chip '+o.kind;c.setAttribute('role','img');c.setAttribute('aria-label',`${lbl}: ${o.name} ${o.lv}. ${o.desc||''}`);c.title=`${lbl} · ${o.name} ${o.lv}\n${o.desc||''}`;
+ const lbl=o.kind==='buff'?'Buff':'Debuff',c=document.createElement('div');c.className='chip '+o.kind;c.setAttribute('role','img');c.setAttribute('aria-label',`${lbl}: ${o.name} ${o.lv}. ${o.desc||''}`);c.dataset.eff=o.name;
  c.innerHTML=`${eicon(o.icon)}<span class="n"></span><i class="t"></i><span class="s"></span>`;tray.prepend(c);ef.chip=c;
  if(!S.opt.rm)c.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'none'}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'});
  if([...cards.children].filter(x=>!x.closing).length<MAX_CARDS){
@@ -1183,15 +1190,15 @@ function statusHTML(){const t=totals(),ps=pendSum(),left=PL.ap-ps,d0=derived(fal
  return `<div class="stm"><div class="st-top"><div class="lvl"><b class="lvn">${PL.lv}</b><span>LEVEL</span></div><dl class="jt"><dt>JOB:</dt><dd>${esc(PL.job)}</dd><dt>TITLE:</dt><dd>${esc(PL.title)}</dd></dl>
  <div class="exp"><div class="xl"><span>EXP</span><span>${fmt(PL.exp)} / ${fmt(expMax(PL.lv))}</span></div><div class="pill xp" role="meter" aria-label="Experience" aria-valuemin="0" aria-valuemax="${expMax(PL.lv)}" aria-valuenow="${PL.exp}"><i style="width:${Math.min(100,PL.exp/expMax(PL.lv)*100).toFixed(1)}%"></i></div></div></div>
  ${vitalsHTML()}
- <section class="sts bx"><div class="sgrid" role="group" aria-label="Stats">${rows}</div><div class="apbox"><b>${left}</b><small>Available Stat Points</small></div></section>
+ <section class="sts bx"><div class="sgrid" role="group" aria-label="Stats">${rows}</div><div class="apbox"><b>${left}</b><small>Available Ability Points</small></div></section>
  <div class="stbar"><button class="sb bx rall" data-st="resetall" ${allocated()?'':'disabled'}>Reset all stats</button><div class="stbtn"><button class="sb bx" data-st="reset" ${ps?'':'disabled'}>Reset</button><button class="sb bx pri" data-st="ok" ${ps?'':'disabled'}>Confirm</button></div><span class="stnote">${ps?`${ps} point${ps>1?'s':''} pending`:left?`${left} point${left>1?'s':''} to spend`:'No points to spend'}</span></div></div>
  <div class="side"><section class="pn bx"><h3 class="h3">DETAILS</h3><dl class="bon1">${dv('Max HP','HP')}${dv('Max MP','MP')}${dv('Attack','ATK')}${dv('Defence','DEF')}${dv('Critical rate','CRIT','%')}${dv('Attack speed','ASPD','%')}${dv('MP regen','MREG','/s')}<dt>Damage taken</dt><dd>−${d0.PDR}% / −${d0.MDR}%</dd></dl></section>
  <section class="dcard bx"><div class="dtop"><div class="dic bx">${ico(SIC[k])}</div><div><div class="dnm">${SDESC[k][0]}</div><div class="dmeta"><span>Base ${BASE[k]}</span><span>Gear +${t[k]||0}</span>${PL.pend[k]?`<span>Pending +${PL.pend[k]}</span>`:''}</div></div></div><p class="ddesc">${SDESC[k][1]}</p>
  </section></div>`}
-function stAct(a){if(a==='ok'){const ps=pendSum();if(!ps)return;SORD.forEach(k=>{BASE[k]+=PL.pend[k];PL.pend[k]=0});PL.ap-=ps;snd('ok');log('status',`${ps} stat point${ps>1?'s':''} spent`,'g')}
+function stAct(a){if(a==='ok'){const ps=pendSum();if(!ps)return;SORD.forEach(k=>{BASE[k]+=PL.pend[k];PL.pend[k]=0});PL.ap-=ps;snd('ok');log('status',`${ps} ability point${ps>1?'s':''} spent`,'g')}
  else if(a==='reset'){SORD.forEach(k=>PL.pend[k]=0);snd('no')}
  else if(a==='resetall'){const n=allocated();if(!n)return;
-  notify({kind:'prompt',title:'Notification',icon:true,lines:['Reset all stats?',`<font color="#FF3D5E">${n} stat points</font> will return to the pool.`,'This cannot be undone.'],actions:[{id:'yes',label:'Reset',primary:true},{id:'no',label:'Cancel',cancel:true}],
+  notify({kind:'prompt',title:'Notification',icon:true,lines:['Reset all stats?',`<font color="#FF3D5E">${n} ability points</font> will return to the pool.`,'This cannot be undone.'],actions:[{id:'yes',label:'Reset',primary:true},{id:'no',label:'Cancel',cancel:true}],
    then:c=>{if(c!=='yes')return;SORD.forEach(k=>{BASE[k]=START[k];PL.pend[k]=0});PL.ap+=n;log('status',`stats reset, ${n} points refunded`,'m');if(S.menu&&M.tab==='status')renderMenu()}});return}
  else if(a[0]==='+'){const k=a.slice(1);if(PL.ap-pendSum()>0){PL.pend[k]++;PL.sel=k;snd('tick')}}
  else if(a[0]==='-'){const k=a.slice(1);if(PL.pend[k]>0){PL.pend[k]--;PL.sel=k;snd('tick')}}
@@ -1342,7 +1349,7 @@ function hudBuild(){
 function hudTick(){const d=derived(false),now=performance.now();
  const hp=$('#hHp'),mp=$('#hMp');hp.querySelector('i').style.width=(PL.hp*100).toFixed(1)+'%';hp.querySelector('em').textContent=`${fmt(d.HP*PL.hp)} / ${fmt(d.HP)}`;hp.classList.toggle('low',PL.hp<.3);hp.setAttribute('aria-valuenow',Math.round(d.HP*PL.hp));
  mp.querySelector('i').style.width=(PL.mp*100).toFixed(1)+'%';mp.querySelector('em').textContent=`${fmt(d.MP*PL.mp)} / ${fmt(d.MP)}`;
- $('#hLv').textContent='Lv.'+PL.lv;$('#hName').textContent=PL.title;$('#hXp').style.width=Math.min(100,PL.exp/expMax(PL.lv)*100)+'%';
+ $('#hLv').textContent='Lv.'+PL.lv;$('#hName').textContent=PL.title;$('#hXpT').textContent='EXP '+Math.min(100,PL.exp/expMax(PL.lv)*100).toFixed(1)+'%';$('#hXp').style.width=Math.min(100,PL.exp/expMax(PL.lv)*100)+'%';
  document.querySelectorAll('#skb [data-k]').forEach(b=>{const id=BAR[b.dataset.k],c=id&&CD[id],v=b.querySelector('.cdv');const on=c&&c.end>now;b.classList.toggle('oncd',!!on);if(on){v.style.setProperty('--p',((c.end-now)/c.dur).toFixed(3));v.textContent=Math.ceil((c.end-now)/1000)}else{v.style.setProperty('--p',0);v.textContent=''}});
  document.querySelectorAll('#qs [data-q]').forEach(b=>{const id=QUICK[b.dataset.q];if(!id)return;const n=INV.reduce((a,x)=>a+(x&&x.id===id?x.n:0),0),c=CD.pot,v=b.querySelector('.cdv');b.querySelector('.ct2').textContent=n;b.classList.toggle('lock',!n);
   const on=c&&c.end>now;b.classList.toggle('oncd',!!on);if(on){v.style.setProperty('--p',((c.end-now)/c.dur).toFixed(3));v.textContent=Math.ceil((c.end-now)/1000)}else{v.style.setProperty('--p',0);v.textContent=''}})}

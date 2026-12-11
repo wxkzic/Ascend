@@ -13,14 +13,15 @@ export const HudColors = {
 	CardDesc: Color3.fromHex("#D6EFFF"),
 	White: Color3.fromHex("#FFFFFF"),
 	Black: Color3.fromHex("#000000"),
-	HpFrom: Color3.fromHex("#8FD6FF"),
-	HpTo: Color3.fromHex("#EAF8FF"),
-	MpFrom: Color3.fromHex("#4F7DFF"),
-	MpTo: Color3.fromHex("#C9DCFF"),
-	LowFrom: Color3.fromHex("#FF3D5E"),
-	LowTo: Color3.fromHex("#FF9FB0"),
-	FillGlow: Color3.fromRGB(120, 210, 255),
-	LowGlow: Color3.fromHex("#FF3D5E"),
+	// HP / MP / low-HP bar colours: Theme.VitalColors (shared with the Status window).
+	/** Identity block EXP % (mockup .xpt). */
+	ExpText: Color3.fromHex("#8DFFB4"),
+	/** Class badge (mockup .cls): glass, line, glow, placeholder mark. */
+	BadgeFill: Color3.fromRGB(4, 12, 26),
+	BadgeLine: Color3.fromRGB(225, 245, 255),
+	BadgeGlow: Color3.fromRGB(90, 190, 255),
+	BadgeMarkFill: Color3.fromRGB(110, 195, 255),
+	BadgeMarkLine: Color3.fromRGB(160, 220, 255),
 	ExpTrack: Color3.fromRGB(200, 235, 255),
 	Exp: Color3.fromHex("#3DFF7A"),
 	CooldownShade: Color3.fromRGB(0, 6, 16),
@@ -55,8 +56,10 @@ const hudRole = (weight: Enum.FontWeight, px: number, opts: { glow?: TextGlow; p
 
 /** Combat HUD text (docs/ui/hud.md). Sizes are CSS px from the spec; same TextSize rule and floor as the menus. */
 export const HudText = {
-	Level: hudRole(Enum.FontWeight.Bold, 12, { glow: Glows.HudLevel }),
-	LevelTitle: hudRole(Enum.FontWeight.Regular, 12, { glow: Glows.HudLevel }),
+	/** Identity block (mockup .hid): .lv 1.55em Bold with glow, .htt .9em, .xpt .7em .04em. */
+	Level: hudRole(Enum.FontWeight.Bold, 21.7, { glow: Glows.HudLevel }),
+	LevelTitle: hudRole(Enum.FontWeight.Regular, 12.6),
+	ExpPercent: hudRole(Enum.FontWeight.Regular, 9.8, { tracking: 0.04 }),
 	BarLabel: hudRole(Enum.FontWeight.Bold, 10, { glow: Glows.HudBar }),
 	BarValue: hudRole(Enum.FontWeight.SemiBold, 10, { glow: Glows.HudBar }),
 	/** Mockup .nm2: letter-spacing .05em. */

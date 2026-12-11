@@ -35,9 +35,11 @@ Status is the first **menu window**, so this feature also builds the **menu shel
 
 | Bar | Track | Fill gradient (left → right) | Glow colour · ImageTransparency |
 |---|---|---|---|
-| HP | BarTrack | `#9FDCFF` → `#F2FBFF` | `#78D2FF` · 0.1 |
-| MP | BarTrack | `#5C8DFF` → `#D3E2FF` | `#78D2FF` · 0.1 |
+| HP | BarTrack | `#0FAE9F` → `#38DCC8` (teal) | (40, 220, 200) · 0.4 |
+| MP | BarTrack | `#2B4FE0` → `#5B7FFF` (royal blue) | (70, 110, 255) · 0.4 |
 | EXP | BarTrackThin | `#3DFF7A` → `#C9FFD9` | `#3DFF7A` · 0.3 |
+
+Mockup v0.17 `.pill i` / `.pill.mp i`: the HP / MP fills are the same teal and royal blue as the combat HUD bars (hud.md §3.1), no fade to white, each glowing in its own colour (`0 0 .6em` at .6 → ImageTransparency 0.4). The colours come from `Theme.VitalColors`, shared with the HUD. The capsule track is unchanged in the mockup (`.pill`: line only, no dark fill), so the HUD's dark glass, 1 px highlight and 2 px shade are not added here.
 
 ## 3. Status layout
 Panel 1010 × 533 (content 958 × 493), centred on the whole screen (notifications too): the window moves up by half the top-bar inset (the gui itself starts below the top bar), capped so its visible top never goes under the bar. Main column x 0, width 672.

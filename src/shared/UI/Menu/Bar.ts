@@ -3,7 +3,7 @@
 // a holder). Spec: docs/ui/status.md section 2 "Capsule bars".
 import { Assets, UIImage } from "../Assets";
 import { frame, hSliceImage, make } from "../Builder";
-import { Colors, Ease, Time, tween } from "../Theme";
+import { Colors, Ease, Time, tween, VitalColors } from "../Theme";
 import { MenuDebug } from "./MenuDebug";
 
 export interface BarStyle {
@@ -22,26 +22,28 @@ export const BarStyles = {
 		track: Assets.Menu.BarTrack,
 		glow: Assets.Menu.BarGlow,
 		height: 14,
-		from: Color3.fromHex("#9FDCFF"),
-		to: Color3.fromHex("#F2FBFF"),
-		glowColor: Colors.BarGlowBlue,
-		glowTransparency: 0.1,
+		// Mockup v0.17 .pill i: teal, glow 0 0 .6em rgba(40,220,200,.6).
+		from: VitalColors.HpFrom,
+		to: VitalColors.HpTo,
+		glowColor: VitalColors.HpGlow,
+		glowTransparency: 0.4,
 	},
 	MP: {
 		track: Assets.Menu.BarTrack,
 		glow: Assets.Menu.BarGlow,
 		height: 14,
-		from: Color3.fromHex("#5C8DFF"),
-		to: Color3.fromHex("#D3E2FF"),
-		glowColor: Colors.BarGlowBlue,
-		glowTransparency: 0.1,
+		// Mockup v0.17 .pill.mp i: royal blue, glow 0 0 .6em rgba(70,110,255,.6).
+		from: VitalColors.MpFrom,
+		to: VitalColors.MpTo,
+		glowColor: VitalColors.MpGlow,
+		glowTransparency: 0.4,
 	},
 	EXP: {
 		track: Assets.Menu.BarTrackThin,
 		glow: Assets.Menu.BarGlowThin,
 		height: 10,
-		from: Color3.fromHex("#3DFF7A"),
-		to: Color3.fromHex("#C9FFD9"),
+		from: VitalColors.ExpFrom,
+		to: VitalColors.ExpTo,
 		glowColor: Colors.Gain,
 		glowTransparency: 0.3,
 	},

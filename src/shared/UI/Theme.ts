@@ -25,7 +25,6 @@ export const Colors = {
 	White: Color3.fromHex("#FFFFFF"),
 	SquareBg: Color3.fromHex("#02060C"),
 	SquareHover: Color3.fromHex("#46AAFF"),
-	BarGlowBlue: Color3.fromHex("#78D2FF"),
 	// Crisp `.bx` boxes drawn with UIStroke (close button, Reset all stats). Mockup .bx / .rall.
 	/** `.bx` corner marks (::after): #CFEFFF at 55 %. */
 	Bracket: Color3.fromHex("#CFEFFF"),
@@ -34,6 +33,32 @@ export const Colors = {
 	BoxFillBottom: Color3.fromRGB(2, 6, 12),
 	/** `.rall` border: rgba(255,140,160,.55). */
 	DangerLine: Color3.fromHex("#FF8CA0"),
+} as const;
+
+/**
+ * HP / MP / EXP bar colours, shared by the combat HUD bars (hud.md §3.1) and the Status window's capsule
+ * bars (status.md §2). Mockup v0.17 `.hbar` / `.pill`: teal HP, royal-blue MP, no fade to white, each glow
+ * in its own colour. Transparencies stay with each bar (the HUD and the Status glows differ).
+ */
+export const VitalColors = {
+	HpFrom: Color3.fromHex("#0FAE9F"),
+	HpTo: Color3.fromHex("#38DCC8"),
+	HpGlow: Color3.fromRGB(40, 220, 200),
+	MpFrom: Color3.fromHex("#2B4FE0"),
+	MpTo: Color3.fromHex("#5B7FFF"),
+	MpGlow: Color3.fromRGB(70, 110, 255),
+	/** Low HP (< 30 %): stays red and pulsing. */
+	LowFrom: Color3.fromHex("#FF3D5E"),
+	LowTo: Color3.fromHex("#FF9FB0"),
+	LowGlow: Color3.fromHex("#FF3D5E"),
+	ExpFrom: Color3.fromHex("#3DFF7A"),
+	ExpTo: Color3.fromHex("#C9FFD9"),
+	/** HUD dark track rgba(2,7,18,.86). */
+	Track: Color3.fromRGB(2, 7, 18),
+	TrackAlpha: 0.86,
+	/** Fill top highlight (inset 0 1px 0 white) and bottom shade (inset 0 -2px 0 black). */
+	Highlight: Color3.fromRGB(255, 255, 255),
+	Shade: Color3.fromRGB(0, 0, 0),
 } as const;
 
 /** Hex strings for RichText `<font color="...">`. */
@@ -66,7 +91,7 @@ export const Glows = {
 	Green: { color: Colors.Gain, thickness: 2, transparency: 0.75 },
 	/** Pending stat points (menu). */
 	Pending: { color: Color3.fromHex("#FFC850"), thickness: 1, transparency: 0.5 },
-	/** HUD level line: UIStroke #5CC8FF, 1 px, 0.7. */
+	/** HUD identity block level (mockup .hid .lv text-shadow): UIStroke #5CC8FF, 1 px, 0.7. */
 	HudLevel: { color: Colors.GlowCyan, thickness: 1, transparency: 0.7 },
 	/** HUD bar text: black UIStroke 0.5. */
 	HudBar: { color: Color3.fromHex("#000000"), thickness: 1, transparency: 0.5 },

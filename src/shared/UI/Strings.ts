@@ -115,8 +115,10 @@ export const Strings = {
 
 	/** Combat HUD (docs/ui/hud.md). */
 	HUD: {
-		/** Level line: {n} = level. */
+		/** Identity block level: {n} = level. */
 		level: "Lv.{n}",
+		/** Identity block under the title: {p} = EXP percent with one decimal. */
+		expPercent: "EXP {p}%",
 		hp: "HP",
 		mp: "MP",
 		/** Bar numbers: current / max with thousands commas. */

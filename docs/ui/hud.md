@@ -1,14 +1,16 @@
 # Combat HUD (docs/ui/hud.md)
 
-Built 1:1 from the mockup's `/* ---- combat HUD ---- */` section and the status-effect cards (`docs/ui/mockup.html`, PC layout). Art: `docs/ui/art/HUD_*.png`, block: `docs/ui/hud-assets.txt` → `Assets.HUD`. PC only.
+Built 1:1 from the mockup's `/* ---- combat HUD ---- */` section (v0.17) and the status-effect cards (`docs/ui/mockup.html`, PC layout). Art: `docs/ui/art/HUD_*.png`, block: `docs/ui/hud-assets.txt` → `Assets.HUD`. PC only.
 
-All sizes are design px at 1280 × 720 (UIScale 1). Colours are given as RGB / hex; add them to `Theme` under a `HUD` group. "T" = TextTransparency, "I" = ImageTransparency, "B" = BackgroundTransparency.
+All sizes are design px at 1280 × 720 (UIScale 1). Mockup em = the HUD font size, 14 px. Colours are given as RGB / hex; HUD-only colours live in `HudColors`, the HP / MP / EXP bar colours in `Theme.VitalColors` (shared with the Status window, status.md §2). "T" = TextTransparency, "I" = ImageTransparency, "B" = BackgroundTransparency.
 
 ## 1. What it is
-One bottom-centre row, as in the mockup:
-- **Left:** effect tray (chips), level line, HP bar, MP bar. Text sits inside the bars.
-- **Centre:** skill slots Q E R F (48 × 48) and a larger ultimate T (59 × 59), bottom-aligned.
-- **Right:** quick slots 1–3 (39 × 39) for potions.
+One bottom-centre block plus an identity block in the bottom-left corner, as in the mockup:
+- **Bottom centre:** HP bar (left) and MP bar (right) side by side, same height, text inside the bars.
+- **Above the bars, centred:** skill slots Q E R F (48 × 48) and a larger ultimate T (59 × 59), bottom-aligned.
+- **Right of the MP bar:** quick slots 1–3 (39 × 39) for potions.
+- **Left of the HP bar:** the effect tray (chips), newest nearest the bar; extra rows grow upward.
+- **Bottom-left corner:** diamond class badge (empty placeholder for now), large "Lv.18", the title under it, "EXP 38.0%" in green.
 - **Screen bottom edge:** a 3 px EXP line across the full width.
 - **Top-right:** a short card when an effect lands (max 2 at once, 2.4 s), then the effect lives on as a chip in the tray.
 - Slots show a two-letter name for now (no icons yet). Any System window or menu dims the HUD.
@@ -17,21 +19,24 @@ One bottom-centre row, as in the mockup:
 New ScreenGui `HUD`, DisplayOrder 40 (below System windows at 50), IgnoreGuiInset false, ResetOnSpawn false, the same UIScale rule as SystemWindow.
 
 ### 2.1 Bottom block
-`Row`: Frame, transparent, AnchorPoint (0.5, 1), Position (0.5, 0, 1, 0), Size (0, 1280, 0, 200). It stands for the bottom 200 px of a 1280-wide screen, so **every position below is the mockup's screen position minus (0, 520)**. Bottoms of bars and slots sit at y 183 (17 above the screen edge).
+`Row`: Frame, transparent, AnchorPoint (0.5, 1), Position (0.5, 0, 1, 0), Size (0, 1280, 0, 200). It stands for the bottom 200 px of a 1280-wide screen, so **every position below is the mockup's screen position minus (0, 520)**; x 640 is the screen centre. Bottoms of the bars and quick slots sit at y 183 (mockup `bottom:1.2em` = 16.8 above the screen edge), bottoms of the skill slots at y 157 (`bottom:3.1em` = 43.4).
+
+Mockup sources: `.hpc` (centred, width 31em = 434, two columns, gap .5em = 7 → 2 × 213.5, drawn as 214 + 6 + 214), `.skb` (centred, slots 3.4em / 4.2em, gap .45em), `.qs` (left = centre + 16.2em = 866.8), `.hpc .tray` (right edge .7em left of the HP bar, width 12.5em = 175).
 
 Images: draw each over its element box grown by `pad` (see the block). Fixed images draw at px / 2. Bars and glows stretch width only, SliceScale 0.5.
 
 | Element | Box (x, y, w, h) in `Row` | Build |
 |---|---|---|
-| Tray | x 206, bottom y 120, width 280, grows up | §4.2 |
-| Level line | 206, 125, auto × 18 | "Lv.18" 12 Bold `#EEFAFF`; 7 px gap; title 12 Regular T 0.25. Glow: UIStroke `#5CC8FF`, Thickness 1, Transparency 0.7 |
-| HP track | 206, 148, 280 × 17 | `HUD.BarHP` (pad 8) |
-| HP fill | 207, 149, 278·f × 15 | §3.1 |
-| MP track | 206, 170, 280 × 13 | `HUD.BarMP` (pad 8) |
-| MP fill | 207, 171, 278·f × 11 | §3.1 |
-| Skill Q / E / R / F | x 503 / 557 / 611 / 665, y 135, 48 × 48 | `HUD.Slot48*` (pad 14) |
-| Ultimate T | 719, 124, 59 × 59 | `HUD.Slot59*` (pad 14) |
-| Quick 1 / 2 / 3 | x 794 / 839 / 884, y 144, 39 × 39 | `HUD.Slot39*` (pad 14) |
+| Tray | right edge x 413, bottom y 183, width 175, grows up | §4.2 |
+| HP track | 423, 166, 214 × 17 | `HUD.BarHP` (pad 8) + glass (§3.1) |
+| HP fill | 424, 167, 212·f × 15 | §3.1 |
+| MP track | 643, 166, 214 × 17 | `HUD.BarHP` (pad 8; same height as HP now) + glass (§3.1) |
+| MP fill | 644, 167, 212·f × 15 | §3.1 |
+| Skill Q / E / R / F | x 503 / 557 / 611 / 665, y 109, 48 × 48 | `HUD.Slot48*` (pad 14) |
+| Ultimate T | 719, 98, 59 × 59 | `HUD.Slot59*` (pad 14) |
+| Quick 1 / 2 / 3 | x 867 / 912 / 957, y 144, 39 × 39 | `HUD.Slot39*` (pad 14) |
+
+`HUD.BarMP` and `HUD.FillGlowMP` (the old 13 px MP bar) are not drawn on PC any more; they stay in `Assets.HUD` for the phone layout, where the MP bar is still .95em.
 
 ### 2.2 EXP line
 `Exp`: Frame AnchorPoint (0, 1), Position (0, 0, 1, 0), Size (1, 0, 0, 3), colour (200, 235, 255) B 0.88. Fill: Frame height 3, Size X = fraction (scale), `#3DFF7A`, B 0. Glow: `HUD.ExpGlow` (pad 7) around the fill, ImageColor3 `#3DFF7A`, I 0, behind the fill. Width tween 0.4 s Quad Out (fill and glow together). At 0 hide fill and glow.
@@ -39,16 +44,38 @@ Images: draw each over its element box grown by `pad` (see the block). Fixed ima
 ### 2.3 Card column
 `Cards`: Frame AnchorPoint (1, 0), Position (1, −22, 0, 14), width 291, AutomaticSize Y, UIListLayout vertical, Padding 8. (14 below the Roblox top bar = the mockup's 72 from the screen top.)
 
+### 2.4 Identity block (bottom-left)
+Mockup `.hid`: left 1.6em (22.4), bottom 1.1em (15.4), flex row, items centred, gap 1em. It follows the screen's left edge, not `Row` (on wide screens `Row` stays centred).
+
+`Identity`: Frame, transparent, AnchorPoint (0, 1), Position (0, 22, 1, −15), Size (200, 60), in the same bottom strip as `Row` (dims with it, §5.4). Boxes below are in `Identity`:
+
+| Element | Box (x, y, w, h) | Build |
+|---|---|---|
+| Badge halo | 0, 11, 38 × 38, Rotation 45 | Frame, transparent; UIStroke (90, 190, 255), Thickness 3, Transparency 0.75 (the mockup's `0 0 .6em rgba(90,190,255,.4)`; no art) |
+| Badge | 0, 11, 38 × 38, Rotation 45 | Frame (4, 12, 26) B 0.28; UIStroke (225, 245, 255), Thickness 1, Transparency 0.3 (mockup `.cls`, 2.7em) |
+| Badge inner glow | 3, 3, 32 × 32 in Badge | Frame, transparent; UIStroke (90, 190, 255), Thickness 2, Transparency 0.85 (the mockup's `inset 0 0 .6em rgba(90,190,255,.2)`) |
+| Badge mark | centred, 13 × 13 in Badge | Frame (110, 195, 255) B 0.78; UIStroke (160, 220, 255), Thickness 1, Transparency 0.2 (mockup `.cls i`, .95em). Empty placeholder until classes have icons |
+| Level | 52, 0, auto × 22 | "Lv.18", 21.7 px Bold (`.lv` 1.55em, line-height 1), `#EEFAFF`. Glow: UIStroke `#5CC8FF`, Thickness 1, Transparency 0.7 |
+| Title | 52, 24, auto × 20 | 12.6 px Regular (`.htt` .9em, margin-top .2em), `#EEFAFF` T 0.15 |
+| EXP % | 52, 45, auto × 15 | "EXP 38.0%" (one decimal, capped at 100), 9.8 px Regular (`.xpt` .7em, margin-top .15em), letter-spacing .04em, `#8DFFB4` |
+
+The text column is 60.4 tall (21.7 + 2.5 + 19.5 + 1.5 + 15.2 at line-height 1.55) and sets the block's height; the 37.8 badge is centred on it (y 11.3) and starts at x 0; the text column starts at 37.8 + 14 = 51.8. Children of the rotated badge rotate with it, so the mark is a small diamond inside the large one.
+
 ## 3. Vitals
 ### 3.1 Bars
-Layers, back to front: track image → fill glow → fill → text.
-- **Fill:** Frame, sharp corners, UIGradient (horizontal). HP `#8FD6FF` → `#EAF8FF`. MP `#4F7DFF` → `#C9DCFF`. Width = 278 × fraction, tween on Size X 0.3 s Quad Out. At fraction 0 hide fill and glow.
-- **Fill glow:** `HUD.FillGlowHP` / `FillGlowMP` (pad 10) around the fill, same width tween. ImageColor3 (120, 210, 255), I 0.4.
-- **Low HP** (HP < 30 %): fill gradient `#FF3D5E` → `#FF9FB0`, glow ImageColor3 `#FF3D5E` I 0.3. Pulse fill + glow transparency 0 ↔ 0.4 (TweenInfo 0.5 s, Sine InOut, repeat −1, reverses) — one looping tween each, cancelled when HP goes back to ≥ 30 %.
+Mockup `.hbar` / `.hbar i` (v0.17). Both bars are built the same way (214 × 17); only the colours differ.
+
+Layers, back to front: track image → glass → fill glow → fill (+ highlight and shade) → text.
+- **Track:** `HUD.BarHP` (pad 8) for both bars: line 0.55 white + soft glow, as before.
+- **Glass:** the mockup's dark track is rgba(2, 7, 18, .86); the PNG's glass is (3, 11, 26) at 0.62. A crisp Frame inside the 1 px line (track box inset 1: 212 × 15), colour `VitalColors.Track` (2, 7, 18), B = 0.14 / 0.38 = 0.368, darkens it to 0.86 in total. (Remove this layer if `HUD_BarHP.png` is re-exported with the 0.86 glass.)
+- **Fill:** Frame, sharp corners, UIGradient (horizontal). HP `#0FAE9F` → `#38DCC8` (teal), MP `#2B4FE0` → `#5B7FFF` (royal blue); no fade to white. Width = 212 × fraction, tween on Size X 0.3 s Quad Out. At fraction 0 hide fill and glow.
+- **Highlight / shade** (the fill's `inset` shadows; children of the fill, so they follow its width): top 1 px white, HP B 0.65 / MP B 0.7; bottom 2 px black B 0.8.
+- **Fill glow:** `HUD.FillGlowHP` (pad 10, fill height 15) around the fill for both bars, same width tween. In each bar's own colour: HP ImageColor3 (40, 220, 200) I 0.6; MP (70, 110, 255) I 0.55 (`0 0 .5em` at .4 / .45).
+- **Low HP** (HP < 30 %): unchanged. Fill gradient `#FF3D5E` → `#FF9FB0`, glow ImageColor3 `#FF3D5E` I 0.3, highlight and shade hidden (the mockup's `.low` box-shadow replaces them). Pulse fill + glow transparency 0 ↔ 0.4 (TweenInfo 0.5 s, Sine InOut, repeat −1, reverses) — one looping tween each, cancelled when HP goes back to ≥ 30 %.
 - **Text:** one TextLabel each side, vertically centred on the track, 10 px, white, UIStroke black Transparency 0.5. Left at x +6: "HP" / "MP" Bold. Right, right-aligned ending 6 before the track end: `950 / 1,320` SemiBold (numbers with thousands commas).
 
-### 3.2 Level line
-Updates on level-up and title change only.
+### 3.2 Identity block
+Level and title update on level-up and title change only; "EXP xx.x%" updates with the EXP line (`setExp`).
 
 ## 4. Slots
 ### 4.1 Slot build
@@ -64,8 +91,10 @@ ImageButton (AutoButtonColor off) sized to the slot box, the image drawn as desc
 
 **Locked:** skill not learned, empty slot, ultimate not unlocked, or quick slot whose item count is 0. Base image = `…Lock`, I 0.5, and every text in the slot at T 0.5 on top of its own value (key, name, count). Locked slots get no hover.
 
-### 4.2 Effect tray (above the level line)
-`Tray`: Frame AnchorPoint (0, 1) at (206, 120), width 280, AutomaticSize Y. UIGridLayout: CellSize (32, 47) (chip 32 + room for the seconds), CellPadding (6, 6), FillDirection Horizontal, StartCorner TopLeft, SortOrder LayoutOrder. The newest chip comes first (LayoutOrder = −counter). 7 chips per row; more rows push the tray up.
+### 4.2 Effect tray (left of the HP bar)
+Mockup `.hpc .tray`: `flex-direction:row-reverse; flex-wrap:wrap-reverse`, so the first (newest) chip sits at the bottom-right, nearest the HP bar, and later rows stack upward.
+
+`Tray`: Frame AnchorPoint (1, 1) at (413, 183), width 175, AutomaticSize Y. UIGridLayout: CellSize (32, 47) (chip 32 + room for the seconds, the mockup's `margin-bottom:1.05em`), CellPadding (6, 6), FillDirection Horizontal, StartCorner BottomRight, HorizontalAlignment Right, VerticalAlignment Bottom, SortOrder LayoutOrder. The newest chip comes first (LayoutOrder = −counter). 4 chips per row (4 × 32 + 3 × 6 = 146 ≤ 175); more rows push the tray up. The bottom row's seconds end at y 183, level with the bars' bottom.
 
 Chip (in its 32 × 47 cell, chip box = top 32 × 32):
 - `HUD.Chip` (pad 8) over the chip box.
@@ -112,8 +141,8 @@ Trigger: click, or hotkey Q E R F T / 1 2 3. Hotkeys only when no System window 
 
 ### 5.4 Dimming
 When any System window or menu opens (`SystemWindow` and the menu shell call `HUD.setDimmed(true/false)`):
-- Bottom block + EXP line to 25 % (GroupTransparency 0.75), cards to 55 % (0.45), 0.3 s Quad Out; back to 0 on close.
-- `Row` and `Exp` are plain Frames normally. On dim they are reparented into one CanvasGroup (same place) for the fade and stay there while dimmed; after the fade back they return to the plain parent. Cards are already CanvasGroups: set their target transparency, and new cards open dimmed.
+- Bottom block, identity block + EXP line to 25 % (GroupTransparency 0.75), cards to 55 % (0.45), 0.3 s Quad Out; back to 0 on close.
+- `Row`, `Identity` and `Exp` are plain Frames normally. On dim they are reparented into one CanvasGroup (same place) for the fade and stay there while dimmed; after the fade back they return to the plain parent. Cards are already CanvasGroups: set their target transparency, and new cards open dimmed.
 - While dimmed: no clicks, no hotkeys. Effects, bars and cooldowns keep updating.
 
 ### 5.5 Effects setting
@@ -125,7 +154,7 @@ When any System window or menu opens (`SystemWindow` and the menu shell call `HU
 ```ts
 HUD.setVitals(hp, hpMax, mp, mpMax)
 HUD.setLevel(level, title)
-HUD.setExp(exp, expMax)
+HUD.setExp(exp, expMax)    // EXP line + "EXP xx.x%"
 HUD.setSkills(slots)       // 5 entries: { id, name, learned } | undefined (Q E R F T)
 HUD.setQuick(slots)        // 3 entries: { id, label, count } | undefined
 HUD.startCooldown(slot, seconds)   // slot: "Q".."T" | "1".."3" (potions share one)
@@ -139,19 +168,19 @@ Everything updates on these calls; no polling of player state. The HUD is built 
 Test command `/sysui hud`: shows the HUD with the test data above (HP 72 %, MP 90 %, Lv.18 "Gate Walker", EXP 38 %) and local fake casting (MP spent, cooldowns, buffs). Extras: `/sysui hp <0-100>`, `/sysui effect <poison|burn|slow|weak|haste|shield|spam>` (spam = the mockup's 10 effects in 2 s: Poison, Burn, Haste, Poison, Slow, Barrier, Poison, Burn, Slow, Poison, 0.22 s apart; see the mockup's `F.spam` for names, levels, durations and text). `/sysui debug` logs HUD build time and per-update cost.
 
 ## 7. Done when
-- At 1280 × 720 the HUD lines up with the mockup's PC view: vitals left, Q E R F + T centre (bottoms aligned), 1–3 right, EXP line on the bottom edge, positions as in §2 (check with `/sysui debug`).
+- At 1280 × 720 the HUD lines up with the mockup's v0.17 PC view: HP and MP side by side at the bottom centre, Q E R F + T centred above them (bottoms aligned), 1–3 right of the MP bar, the effect tray left of the HP bar, badge + level + title + EXP % in the bottom-left corner, EXP line on the bottom edge, positions as in §2 (check with `/sysui debug`).
 - Every HUD image is drawn from `Assets.HUD` at its measured box; bars and glows stretch width only; no blurry or stretched art.
-- HP/MP fills, glows and text follow `/sysui hp`; under 30 % the HP bar turns red and pulses.
+- HP is teal and MP royal blue on a dark track, each with its own-colour glow, a 1 px highlight and a 2 px shade; fills, glows and text follow `/sysui hp`; under 30 % the HP bar turns red and pulses.
 - Casting runs the radial cooldown with seconds; a locked, cooling or MP-short slot flashes red with the decline sound; potions share one 5 s cooldown and show their counts; a potion at 0 locks its slot.
-- `/sysui effect spam`: never more than 2 cards; repeats stack (×n) and refresh instead of adding cards; chips drain and count down, then disappear; the tray wraps upward after 7 chips.
+- `/sysui effect spam`: never more than 2 cards; repeats stack (×n) and refresh instead of adding cards; chips drain and count down, then disappear; the newest chip sits next to the HP bar and the tray wraps upward after 4 chips.
 - Opening any System window or menu dims the HUD to 25 % and cards to 55 %, and hotkeys/clicks stop until it closes.
 - No per-frame Lua loops in the HUD (only tweens, the 1 s cooldown text chain and the 0.15 s effect loop while effects exist); HUD cost stays well under the 1 ms UI budget in the MicroProfiler.
 
 ## 8. Implementation notes (code: `src/shared/UI/HUD/`, test data: `src/client/HUDTest.ts`)
-- **Text sizes:** the sizes above are the mockup's CSS px. They go through the menu rule `TextSize = round(px × 1.219)`, never below 12 (`Theme.cssTextSize`, see status.md §3a). So 8–10 px texts (key, count, chip texts, bar text) draw at TextSize 12, about 9.8 px glyphs: up to ~20 % larger than the mockup, kept readable at UIScale 0.75. Styles: `HudText` / `HudColors` in `HUD/HudTheme.ts` (Theme.ts stays under ~300 lines). Glows are in `Theme.Glows` (`HudLevel`, `HudBar`, `HudCooldown`, `HudCard`). The slot name keeps the mockup's `.05em` letter-spacing.
+- **Text sizes:** the sizes above are the mockup's CSS px. They go through the menu rule `TextSize = round(px × 1.219)`, never below 12 (`Theme.cssTextSize`, see status.md §3a). So 8–10 px texts (key, count, chip texts, bar text) draw at TextSize 12, about 9.8 px glyphs: up to ~20 % larger than the mockup, kept readable at UIScale 0.75. Styles: `HudText` / `HudColors` in `HUD/HudTheme.ts` (Theme.ts stays under ~300 lines). Glows are in `Theme.Glows` (`HudLevel`, `HudBar`, `HudCooldown`, `HudCard`). HP / MP / low-HP / EXP bar colours are `Theme.VitalColors`, shared with the Status window's capsule bars. The slot name keeps the mockup's `.05em` letter-spacing.
 - **API names:** `Effects.apply / clear` is `StatusEffects.apply / clear` (exported from `shared/UI/HUD`), because `Effects` is already the Full / Reduced / Off setting. `level` is a number ("Lv.{n}" from Strings). Skill entries take an optional `cost` (MP) for the client pre-check.
-- **Dimming:** `Screen.setDim` (called by the notification queue and the menu shell) notifies `Screen.onDimChanged`, which calls `HUD.setDimmed`. The fade group is a 420 px strip so up to 5 tray rows aren't clipped while dimmed.
+- **Dimming:** `Screen.setDim` (called by the notification queue and the menu shell) notifies `Screen.onDimChanged`, which calls `HUD.setDimmed`. The fade group is a 420 px strip so up to 7 tray rows (28 effects) aren't clipped while dimmed.
 - **Low HP pulse:** fill 0 ↔ 0.4, glow 0.3 ↔ 0.58 (the same ×0.6 opacity as the fill, like the mockup's `opacity .6` on the fill and its shadow).
-- **Fill glows:** never drawn narrower than their two 20 px caps (only visible below ~7 % HP / MP).
+- **Fill glows:** never drawn narrower than their two 20 px caps (only visible below ~9 % HP / MP).
 - **Visibility:** the HUD is built on join but hidden until `HUD.setVisible(true)` (`/sysui hud` does that).
-- **Debug:** `/sysui debug` (on) prints the HUD's build time and every slot / bar / level-line box against §2.1. While debug is on, each API call logs its cost.
+- **Debug:** `/sysui debug` (on) prints the HUD's build time and every slot / bar / tray box against §2.1 and the identity block against §2.4. While debug is on, each API call logs its cost.
