@@ -21,7 +21,8 @@ const BAR_W = 214;
 const BAR_H = 17;
 const FILL_W = BAR_W - 2;
 const FILL_H = BAR_H - 2;
-const TEXT_IN = 6;
+/** .hbar span: padding 0 .5em of its 9.8 px font, inside the 1 px line → 5.9 from the track edge. */
+const TEXT_IN = 1 + 0.5 * 9.8;
 const LOW = 0.3;
 const FILL_TIME = 0.3;
 const EXP_TIME = 0.4;
@@ -143,8 +144,11 @@ class Bar {
 				ZIndex: 5,
 				Parent: row,
 			});
-		text(HudText.BarLabel, Enum.TextXAlignment.Left, `${name}Label`).Text = name === "HP" ? S.hp : S.mp;
+		const label = text(HudText.BarLabel, Enum.TextXAlignment.Left, `${name}Label`);
+		label.Text = name === "HP" ? S.hp : S.mp;
 		this.value = text(HudText.BarValue, Enum.TextXAlignment.Right, `${name}Value`);
+		const textBox = [x + TEXT_IN, BAR_Y - HudText.BarLabel.raise, BAR_W - TEXT_IN * 2, BAR_H] as const;
+		MenuDebug.box(`${name} text (inset ${TEXT_IN}, raised ${string.format("%.2f", HudText.BarLabel.raise)})`, label, row, textBox);
 		this.setLow(false, true);
 		MenuDebug.box(`${name} track`, t.frame, row, [x - pad, BAR_Y - pad, BAR_W + pad * 2, BAR_H + pad * 2]);
 		MenuDebug.box(`${name} fill (full)`, this.fill, row, [x + 1, BAR_Y + 1, FILL_W, FILL_H]);

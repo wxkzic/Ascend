@@ -11,7 +11,7 @@ import { playSound } from "../Sounds";
 import { Strings } from "../Strings";
 import { Screen } from "../SystemWindow/Screen";
 import { Ease, tween } from "../Theme";
-import { timed } from "./HudParts";
+import { logTextRoles, timed } from "./HudParts";
 import { HudColors } from "./HudTheme";
 import { Identity } from "./Identity";
 import { Slot, SlotKey, SlotSize } from "./Slot";
@@ -278,5 +278,6 @@ export const HUD = {
 		const p = get();
 		print(`[HUD] build ${string.format("%.2f", buildMs)} ms · visible ${p.gui.Enabled} · dimmed ${dimmed} · effects ${StatusEffects.count()}`);
 		MenuDebug.print("HUD", p.root, p.row, Screen.scale());
+		logTextRoles(Screen.scale());
 	},
 };

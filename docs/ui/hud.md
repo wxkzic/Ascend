@@ -47,17 +47,17 @@ Images: draw each over its element box grown by `pad` (see the block). Fixed ima
 ### 2.4 Identity block (bottom-left)
 Mockup `.hid`: left 1.6em (22.4), bottom 1.1em (15.4), flex row, items centred, gap 1em. It follows the screen's left edge, not `Row` (on wide screens `Row` stays centred).
 
-`Identity`: Frame, transparent, AnchorPoint (0, 1), Position (0, 22, 1, −15), Size (200, 60), in the same bottom strip as `Row` (dims with it, §5.4). Boxes below are in `Identity`:
+`Identity`: Frame, transparent, AnchorPoint (0, 1), Position (0, 22.4, 1, −15.4), Size (200, 60.4), in the same bottom strip as `Row` (dims with it, §5.4). Boxes below are in `Identity`:
 
 | Element | Box (x, y, w, h) | Build |
 |---|---|---|
-| Badge halo | 0, 11, 38 × 38, Rotation 45 | Frame, transparent; UIStroke (90, 190, 255), Thickness 3, Transparency 0.75 (the mockup's `0 0 .6em rgba(90,190,255,.4)`; no art) |
-| Badge | 0, 11, 38 × 38, Rotation 45 | Frame (4, 12, 26) B 0.28; UIStroke (225, 245, 255), Thickness 1, Transparency 0.3 (mockup `.cls`, 2.7em) |
-| Badge inner glow | 3, 3, 32 × 32 in Badge | Frame, transparent; UIStroke (90, 190, 255), Thickness 2, Transparency 0.85 (the mockup's `inset 0 0 .6em rgba(90,190,255,.2)`) |
-| Badge mark | centred, 13 × 13 in Badge | Frame (110, 195, 255) B 0.78; UIStroke (160, 220, 255), Thickness 1, Transparency 0.2 (mockup `.cls i`, .95em). Empty placeholder until classes have icons |
-| Level | 52, 0, auto × 22 | "Lv.18", 21.7 px Bold (`.lv` 1.55em, line-height 1), `#EEFAFF`. Glow: UIStroke `#5CC8FF`, Thickness 1, Transparency 0.7 |
-| Title | 52, 24, auto × 20 | 12.6 px Regular (`.htt` .9em, margin-top .2em), `#EEFAFF` T 0.15 |
-| EXP % | 52, 45, auto × 15 | "EXP 38.0%" (one decimal, capped at 100), 9.8 px Regular (`.xpt` .7em, margin-top .15em), letter-spacing .04em, `#8DFFB4` |
+| Badge halo | 0, 11.3, 37.8 × 37.8, Rotation 45 | Frame, transparent; UIStroke (90, 190, 255), Thickness 3, Transparency 0.75 (the mockup's `0 0 .6em rgba(90,190,255,.4)`; no art) |
+| Badge | 0, 11.3, 37.8 × 37.8, Rotation 45 | Frame (4, 12, 26) B 0.28; UIStroke (225, 245, 255), Thickness 1, Transparency 0.3 (mockup `.cls`, 2.7em) |
+| Badge inner glow | 3, 3, 31.8 × 31.8 in Badge | Frame, transparent; UIStroke (90, 190, 255), Thickness 2, Transparency 0.85 (the mockup's `inset 0 0 .6em rgba(90,190,255,.2)`) |
+| Badge mark | centred, 13.3 × 13.3 in Badge | Frame (110, 195, 255) B 0.78; UIStroke (160, 220, 255), Thickness 1, Transparency 0.2 (mockup `.cls i`, .95em). Empty placeholder until classes have icons |
+| Level | 51.8, 0, auto × 21.7 | "Lv.18", 21.7 px Bold (`.lv` 1.55em, line-height 1), `#EEFAFF`. Glow: UIStroke `#5CC8FF`, Thickness 1, Transparency 0.7 |
+| Title | 51.8, 24.22, auto × 19.53 | 12.6 px Regular (`.htt` .9em, margin-top .2em), `#EEFAFF` T 0.15 |
+| EXP % | 51.8, 45.22, auto × 15.19 | "EXP 38.0%" (one decimal, capped at 100), 9.8 px Regular (`.xpt` .7em, margin-top .15em), letter-spacing .04em, `#8DFFB4` |
 
 The text column is 60.4 tall (21.7 + 2.5 + 19.5 + 1.5 + 15.2 at line-height 1.55) and sets the block's height; the 37.8 badge is centred on it (y 11.3) and starts at x 0; the text column starts at 37.8 + 14 = 51.8. Children of the rotated badge rotate with it, so the mark is a small diamond inside the large one.
 
@@ -72,7 +72,7 @@ Layers, back to front: track image → glass → fill glow → fill (+ highlight
 - **Highlight / shade** (the fill's `inset` shadows; children of the fill, so they follow its width): top 1 px white, HP B 0.65 / MP B 0.7; bottom 2 px black B 0.8.
 - **Fill glow:** `HUD.FillGlowHP` (pad 10, fill height 15) around the fill for both bars, same width tween. In each bar's own colour: HP ImageColor3 (40, 220, 200) I 0.6; MP (70, 110, 255) I 0.55 (`0 0 .5em` at .4 / .45).
 - **Low HP** (HP < 30 %): unchanged. Fill gradient `#FF3D5E` → `#FF9FB0`, glow ImageColor3 `#FF3D5E` I 0.3, highlight and shade hidden (the mockup's `.low` box-shadow replaces them). Pulse fill + glow transparency 0 ↔ 0.4 (TweenInfo 0.5 s, Sine InOut, repeat −1, reverses) — one looping tween each, cancelled when HP goes back to ≥ 30 %.
-- **Text:** one TextLabel each side, vertically centred on the track, 10 px, white, UIStroke black Transparency 0.5. Left at x +6: "HP" / "MP" Bold. Right, right-aligned ending 6 before the track end: `950 / 1,320` SemiBold (numbers with thousands commas).
+- **Text** (`.hbar span`: inset 0, flex centred, padding 0 .5em, .7em = 9.8 px, white, black text-shadow): one TextLabel each side over the whole track height (centred on it), white, UIStroke black Transparency 0.5. Left at x + 5.9 (1 px line + .5em): "HP" / "MP" 9.8 px Bold (`<b>` in a 600 span = 700). Right, right-aligned ending 5.9 before the track end: `950 / 1,320` 9.8 px **Bold** (numbers with thousands commas). CSS gives the value 600; the black text-shadow makes it read bold, so it is drawn Bold (the Status window's "Bold (CSS 600)" rule). The mockup's `tabular-nums` has no Roblox equivalent: "1,320" is ~5 % narrower than in the mockup (proportional "1").
 
 ### 3.2 Identity block
 Level and title update on level-up and title change only; "EXP xx.x%" updates with the EXP line (`setExp`).
@@ -82,10 +82,10 @@ Level and title update on level-up and title change only; "EXP xx.x%" updates wi
 ImageButton (AutoButtonColor off) sized to the slot box, the image drawn as described. Children, back to front:
 1. **Base:** `Slot48` / `Slot59` / `Slot39` (idle) or `…Lock` (locked or empty, see below).
 2. **Cooldown overlay:** inside the 1 px line (inset 1), colour (0, 6, 16) B 0.2, radial sweep (§5.1).
-3. **Name:** centred, 11 SemiBold `#DFF4FF` T 0.1. Two-letter abbreviation of the skill name (first letters of the first two words, upper case); ultimate "ULT"; potions "HP" / "MP". Hidden while on cooldown.
-4. **Cooldown seconds:** centred, 12 Bold white, UIStroke black Transparency 0.4. Shown only on cooldown (`ceil(remaining)`).
-5. **Key:** bottom-right, AnchorPoint (1, 1), 3 in from the right, 2 up from the bottom, 8 Bold `#DFF4FF` T 0.35: Q E R F T / 1 2 3.
-6. **Count** (quick slots): top-left at (4, 2), 8 Bold `#DFF4FF`: total of that item in the inventory.
+3. **Name:** centred on the slot (`.nm2`, grid `place-items:center`), 10.92 px SemiBold `#DFF4FF` T 0.1. Two-letter abbreviation of the skill name (first letters of the first two words, upper case); ultimate "ULT"; potions "HP" / "MP". Hidden while on cooldown.
+4. **Cooldown seconds:** centred (`.cdv` inset 0), 11.9 px Bold white, UIStroke black Transparency 0.4. Shown only on cooldown (`ceil(remaining)`).
+5. **Key:** bottom-right (`.ky`: right .3em, bottom .15em of its own 8.12 px font, from the padding box inside the 1 px line). Label AnchorPoint (1, 1) at (1, −3.44, 1, −2.22), height = its CSS line box 8.12 × 1.55 = 12.59, right-aligned, 8.12 px Bold `#DFF4FF` T 0.35: Q E R F T / 1 2 3.
+6. **Count** (quick slots): top-left (`.ct2`: left .3em, top .1em of its 8.4 px font, inside the line) at (3.52, 1.84), height 8.4 × 1.55 = 13.02, 8.4 px Bold `#DFF4FF`: total of that item in the inventory.
 7. **Hover overlay:** `…Hover`, I 1 → 0 on MouseEnter, back on MouseLeave, 0.15 s. Not on locked slots.
 8. **No overlay:** `…No`, I 1 normally (§5.2).
 
@@ -100,8 +100,8 @@ Chip (in its 32 × 47 cell, chip box = top 32 × 32):
 - `HUD.Chip` (pad 8) over the chip box.
 - Icon `HUD.Effect<Name>` draw 27 × 27 centred on the chip box. ImageColor3 = tint: debuff `#FFB3C1`, buff `#9FFFCB`. Unknown icon → `EffectShield`.
 - Drain line: Frame (1, 30) size 30 × 2 (covers the bottom line), colour = tint, Size X tweens 30 → 0 over the remaining time, Linear; restarted on refresh.
-- Stacks: "×2" top-right, AnchorPoint (1, 0) at (29, 1), 9 Bold `#F2FBFF`. Empty at 1 stack.
-- Seconds: below the chip, y 32, x −2, 36 × 15, centred, 9 SemiBold `#CFEAFF`. ≥ 10 s: `12s` (ceil); under 10 s: `5.2s` (one decimal).
+- Stacks: "×2" top-right (`.chip .n`: right .18em, top .02em of its 8.68 px font, inside the line), AnchorPoint (1, 0) at (29.44, 1.17), height 13.45, 8.68 px Bold `#F2FBFF`. Empty at 1 stack.
+- Seconds: under the chip (`.chip .s`: top 100% of the padding box, left/right −.3em, line-height 1.6), box (−1.77, 31, 35.54, 14.78), centred, 9.24 px SemiBold `#CFEAFF`. ≥ 10 s: `12s` (ceil); under 10 s: `5.2s` (one decimal).
 - Pulse: `HUD.ChipPulse` (pad 18) on top, I 0 → 1 in 0.4 s Quad Out (on stack, on refresh, when its card closes, and when no card could be shown).
 - Appear: UIScale 0.6 → 1 + chip transparency from 1, 0.18 s Quint Out. Expire: UIScale → 0.7 and fade out, 0.2 s, then destroy.
 - No tooltip in this feature.
@@ -169,6 +169,7 @@ Test command `/sysui hud`: shows the HUD with the test data above (HP 72 %, MP 9
 
 ## 7. Done when
 - At 1280 × 720 the HUD lines up with the mockup's v0.17 PC view: HP and MP side by side at the bottom centre, Q E R F + T centred above them (bottoms aligned), 1–3 right of the MP bar, the effect tray left of the HP bar, badge + level + title + EXP % in the bottom-left corner, EXP line on the bottom edge, positions as in §2 (check with `/sysui debug`).
+- At 1920 × 1080 (UIScale 1.5), side by side with `docs/ui/ref/hud-mockup.png` (glow aside): every text has the mockup's font weight, size (§8 one factor) and position, and sits centred in its box (§8 font offset).
 - Every HUD image is drawn from `Assets.HUD` at its measured box; bars and glows stretch width only; no blurry or stretched art.
 - HP is teal and MP royal blue on a dark track, each with its own-colour glow, a 1 px highlight and a 2 px shade; fills, glows and text follow `/sysui hp`; under 30 % the HP bar turns red and pulses.
 - Casting runs the radial cooldown with seconds; a locked, cooling or MP-short slot flashes red with the decline sound; potions share one 5 s cooldown and show their counts; a potion at 0 locks its slot.
@@ -177,10 +178,18 @@ Test command `/sysui hud`: shows the HUD with the test data above (HP 72 %, MP 9
 - No per-frame Lua loops in the HUD (only tweens, the 1 s cooldown text chain and the 0.15 s effect loop while effects exist); HUD cost stays well under the 1 ms UI budget in the MicroProfiler.
 
 ## 8. Implementation notes (code: `src/shared/UI/HUD/`, test data: `src/client/HUDTest.ts`)
-- **Text sizes:** the sizes above are the mockup's CSS px. They go through the menu rule `TextSize = round(px × 1.219)`, never below 12 (`Theme.cssTextSize`, see status.md §3a). So 8–10 px texts (key, count, chip texts, bar text) draw at TextSize 12, about 9.8 px glyphs: up to ~20 % larger than the mockup, kept readable at UIScale 0.75. Styles: `HudText` / `HudColors` in `HUD/HudTheme.ts` (Theme.ts stays under ~300 lines). Glows are in `Theme.Glows` (`HudLevel`, `HudBar`, `HudCooldown`, `HudCard`). HP / MP / low-HP / EXP bar colours are `Theme.VitalColors`, shared with the Status window's capsule bars. The slot name keeps the mockup's `.05em` letter-spacing.
+- **One factor:** design px = the mockup's CSS px at the HUD's 14 px em (every em value above × 14), and the one UIScale takes design px to screen px (1.5 at 1920 × 1080). Text follows the same rule through Montserrat's line height: `TextSize = round(px × 1.219)` (`hudTextSize`), with **no minimum** (the menus' `cssTextSize` floor of 12 made the 8–9 px key, count and chip texts up to 21 % too big). TextSize is whole, so a size can be up to 0.5 off (≤ 5 %). At UIScale 0.75 the smallest text (key, 8.12 px) draws ~7.5 px glyphs: as small as the mockup makes it.
+- **Text boxes:** each label's box is the mockup's CSS line box (font-size × line-height; 1.55 unless the CSS sets one), placed where the CSS places it, TextYAlignment Center. CSS centres the glyphs in the line box with equal half-leading, as Roblox does, so the same box gives the same placement.
+- **Font offset:** Montserrat draws ~0.141 em lower in Roblox than in the browser (measured on hud-game.png against hud-mockup.png: HP label, slot names, keys and the identity block all sat 1.3–2.6 design px low; 0.141 em = Montserrat's Windows ascent 1.109 em − the 0.968 em layout ascent). `HudTheme.MONTSERRAT_RAISE_EM` raises every HUD label by that much of its drawn em (`hudText`; 1.38 px at 9.8 px, 3.03 px at 21.7 px). The Status window uses the same font and has the same offset ("Reset all stats" sits ~2 px low on status-game.png); it isn't changed there yet.
+- **Letter-spacing:** Roblox has none; `spaced()` adds thin / hair spaces, which can't draw less than ~0.05 em. The mockup's .04em (EXP %) and .05em (slot names) therefore draw as 0 (EXP % ~3.5 px, 6 % narrower than the mockup).
+- **Styles:** `HudText` / `HudColors` in `HUD/HudTheme.ts` (Theme.ts stays under ~300 lines). Glows are in `Theme.Glows` (`HudLevel`, `HudBar`, `HudCooldown`, `HudCard`). HP / MP / low-HP / EXP bar colours are `Theme.VitalColors`, shared with the Status window's capsule bars. The slot name keeps the mockup's `.05em` letter-spacing.
 - **API names:** `Effects.apply / clear` is `StatusEffects.apply / clear` (exported from `shared/UI/HUD`), because `Effects` is already the Full / Reduced / Off setting. `level` is a number ("Lv.{n}" from Strings). Skill entries take an optional `cost` (MP) for the client pre-check.
 - **Dimming:** `Screen.setDim` (called by the notification queue and the menu shell) notifies `Screen.onDimChanged`, which calls `HUD.setDimmed`. The fade group is a 420 px strip so up to 7 tray rows (28 effects) aren't clipped while dimmed.
 - **Low HP pulse:** fill 0 ↔ 0.4, glow 0.3 ↔ 0.58 (the same ×0.6 opacity as the fill, like the mockup's `opacity .6` on the fill and its shadow).
 - **Fill glows:** never drawn narrower than their two 20 px caps (only visible below ~9 % HP / MP).
 - **Visibility:** the HUD is built on join but hidden until `HUD.setVisible(true)` (`/sysui hud` does that).
-- **Debug:** `/sysui debug` (on) prints the HUD's build time and every slot / bar / tray box against §2.1 and the identity block against §2.4. While debug is on, each API call logs its cost.
+- **Debug:** `/sysui debug` (on) prints the HUD's build time, every slot / bar / tray box against §2.1, the identity block against §2.4, the bar text and slot Q / T / 1 key, name and count boxes against their CSS boxes (drawn raised), and every HUD text style (TextSize, drawn em, on-screen px at the current UIScale, weight, box, raise). While debug is on, each API call logs its cost.
+- **Preload:** images marked `phoneOnly` in `Assets` (`HUD.BarMP`, `HUD.FillGlowMP`) are not preloaded on PC.
+
+## 9. Next art pass
+- Re-export `HUD_BarHP.png` with darker glass: (2, 7, 18) at 86 % (now (3, 11, 26) at 62 %). Then delete the glass Frame in `Vitals.ts` (§3.1).

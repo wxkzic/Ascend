@@ -25,6 +25,8 @@ export interface UIImage {
 	readonly lineY?: number;
 	/** Measured: bounding box of pixels with alpha >= 128 (slab / element box), in PNG px. */
 	readonly solid?: Rect;
+	/** Used only by the phone layout (after the beta): not preloaded on PC. */
+	readonly phoneOnly?: boolean;
 }
 
 const img = (px: [number, number], scale: number, extra?: Partial<UIImage>): UIImage => ({
@@ -252,14 +254,14 @@ export const Assets = {
 		// --- Vitals tracks: element 280 x 17 (HP) and 280 x 13 (MP). Draw at native height, stretch width only. ---
 		// HP track: line 0.55 white, dark glass 0.62, soft glow. solid = the 280 x 17 element.
 		BarHP: img([592, 66], 2, { id: "140214683042087", body: rect(9, 9, 583, 57), solid: rect(16, 16, 576, 50), slice: rect(40, 0, 552, 66), pad: 8 }),
-		// MP track. solid = the 280 x 13 element.
-		BarMP: img([592, 58], 2, { id: "117736404373686", body: rect(10, 9, 582, 49), solid: rect(16, 16, 576, 42), slice: rect(40, 0, 552, 58), pad: 8 }),
+		// MP track. solid = the 280 x 13 element. Phone only since v0.17 (PC draws both bars with BarHP).
+		BarMP: img([592, 58], 2, { phoneOnly: true, id: "117736404373686", body: rect(10, 9, 582, 49), solid: rect(16, 16, 576, 42), slice: rect(40, 0, 552, 58), pad: 8 }),
 		// --- White glows around a fill (glow only, the fill area itself is empty). Tint with ImageColor3,
 		//     ImageTransparency = 1 - glow alpha. Element = fill box grown by pad. Stretch width only. ---
 		// Glow around the HP fill (fill height 15). Exported at fill width 120.
 		FillGlowHP: img([280, 70], 2, { id: "83876977965370", body: rect(5, 5, 275, 65), slice: rect(40, 0, 240, 70), pad: 10 }),
-		// Glow around the MP fill (fill height 11). Exported at fill width 120.
-		FillGlowMP: img([280, 62], 2, { id: "99797278955818", body: rect(6, 5, 274, 57), slice: rect(40, 0, 240, 62), pad: 10 }),
+		// Glow around the MP fill (fill height 11). Exported at fill width 120. Phone only since v0.17.
+		FillGlowMP: img([280, 62], 2, { phoneOnly: true, id: "99797278955818", body: rect(6, 5, 274, 57), slice: rect(40, 0, 240, 62), pad: 10 }),
 		// Glow around the EXP line fill (height 3). Exported at fill width 120.
 		ExpGlow: img([268, 34], 2, { id: "105256887719721", body: rect(6, 4, 262, 30), slice: rect(28, 0, 240, 34), pad: 7 }),
 		// --- Status effects ---
@@ -279,13 +281,13 @@ export const Assets = {
 	},
 } as const;
 
-/** Every image, for ContentProvider:PreloadAsync on join. */
+/** Every image the PC UI draws (phone-only art left out), for ContentProvider:PreloadAsync on join. */
 export function allImageIds(): string[] {
 	const ids: string[] = [];
 	const groups = [Assets.Shared, Assets.Notification, Assets.Menu, Assets.Status, Assets.HUD] as Record<string, UIImage>[];
 	for (const group of groups) {
 		for (const [, a] of pairs(group)) {
-			if (a.id !== "") ids.push(a.id);
+			if (a.id !== "" && !a.phoneOnly) ids.push(a.id);
 		}
 	}
 	return ids;

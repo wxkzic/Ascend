@@ -27,6 +27,12 @@ export const tintFor = (kind: EffectKind) => (kind === "buff" ? HudColors.Buff :
 
 const CHIP = 32;
 const DRAIN_W = 30;
+/** .chip .n: right .18em, top .02em of its 8.68 px font, from the padding box (inside the 1 px line). */
+const STACKS_RIGHT = 1 + 0.18 * 8.68;
+const STACKS_TOP = 1 + 0.02 * 8.68;
+/** .chip .s: top 100% of the padding box (just under the bottom line), 0.3em of its 9.24 px font wider each side. */
+const SECONDS_TOP = CHIP - 1;
+const SECONDS_OUT = 0.3 * 9.24 - 1;
 const APPEAR = 0.18;
 const EXPIRE = 0.2;
 const PULSE = 0.4;
@@ -76,8 +82,8 @@ export class EffectChip {
 		this.stacks = hudText(HudText.Stacks, {
 			Name: "Stacks",
 			AnchorPoint: new Vector2(1, 0),
-			Position: UDim2.fromOffset(29, 1),
-			Size: UDim2.fromOffset(CHIP - 4, HudText.Stacks.size),
+			Position: UDim2.fromOffset(CHIP - STACKS_RIGHT, STACKS_TOP),
+			Size: UDim2.fromOffset(CHIP - STACKS_RIGHT * 2, HudText.Stacks.box),
 			TextXAlignment: Enum.TextXAlignment.Right,
 			TextColor3: HudColors.ChipText,
 			ZIndex: 4,
@@ -85,8 +91,8 @@ export class EffectChip {
 		});
 		this.seconds = hudText(HudText.ChipSeconds, {
 			Name: "Seconds",
-			Position: UDim2.fromOffset(-2, 32),
-			Size: UDim2.fromOffset(36, 15),
+			Position: UDim2.fromOffset(-SECONDS_OUT, SECONDS_TOP),
+			Size: UDim2.fromOffset(CHIP + SECONDS_OUT * 2, HudText.ChipSeconds.box),
 			TextColor3: HudColors.ChipSeconds,
 			ZIndex: 4,
 			Parent: box,

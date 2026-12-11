@@ -5,11 +5,16 @@ import { make } from "../Builder";
 import { UILog } from "../Log";
 import { fill, Strings } from "../Strings";
 import { spaced, stroke } from "../SystemWindow/Text";
-import type { HudTextRole } from "./HudTheme";
+import { LINE_PER_EM } from "../Theme";
+import { HudText, HudTextRole, MONTSERRAT_RAISE_EM } from "./HudTheme";
 
 type LabelProps = Partial<WritableInstanceProperties<TextLabel>>;
 
-/** Plain (non-RichText) label in a fixed box; the role's glow is a UIStroke (Contextual). */
+/**
+ * Plain (non-RichText) label in its CSS box; the role's glow is a UIStroke (Contextual). The label is drawn
+ * `role.raise` px above the box it was given (Montserrat sits low in Roblox, HudTheme.MONTSERRAT_RAISE_EM),
+ * so callers always pass the mockup's box.
+ */
 export function hudText(role: HudTextRole, props: LabelProps = {}): TextLabel {
 	const l = make("TextLabel", {
 		BackgroundTransparency: 1,
@@ -23,6 +28,7 @@ export function hudText(role: HudTextRole, props: LabelProps = {}): TextLabel {
 		...props,
 	});
 	if (role.glow) stroke(l, role.glow);
+	l.Position = l.Position.add(UDim2.fromOffset(0, -role.raise));
 	return l;
 }
 
@@ -52,4 +58,16 @@ export function timed<T>(what: string, fn: () => T): T {
 	const result = fn();
 	UILog.debug(`[HUD] ${what} ${string.format("%.3f", (os.clock() - t0) * 1000)} ms`);
 	return result;
+}
+
+/** /sysui debug: every HUD text style (TextSize, weight, CSS box, raise), to check against hud.md §8. */
+export function logTextRoles(scale: number): void {
+	const out = [`[HUD] text styles (design px; screen px = × UIScale ${string.format("%.3f", scale)}; raise ${MONTSERRAT_RAISE_EM} em)`];
+	for (const [name, r] of pairs(HudText)) {
+		const em = r.size / LINE_PER_EM;
+		out.push(
+			`  ${name}: TextSize ${r.size} (em ${string.format("%.2f", em)}, ${string.format("%.1f", r.size * scale)} on screen) · ${r.font.Weight.Name} · box h ${string.format("%.2f", r.box)} · raised ${string.format("%.2f", r.raise)}`,
+		);
+	}
+	print(out.join("\n"));
 }

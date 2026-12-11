@@ -26,6 +26,8 @@ function imageEntries(): Entry[] {
 	];
 	for (const [groupName, group] of groups) {
 		for (const [name, image] of pairs(group)) {
+			// PC first: phone-only art (the old 13 px MP bar and its glow) is not loaded until the phone layout exists.
+			if (image.phoneOnly) continue;
 			const id = uri(image);
 			const full = `${groupName}_${name}`;
 			if (id === "") {

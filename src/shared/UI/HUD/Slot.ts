@@ -5,6 +5,7 @@ import { Assets, UIImage } from "../Assets";
 import { fixedImage, make, uri } from "../Builder";
 import { Effects } from "../Effects";
 import { Ease, tween } from "../Theme";
+import { MenuDebug } from "../Menu/MenuDebug";
 import { Cooldown } from "./Cooldown";
 import { hudText, setText, stackT, withTracking } from "./HudParts";
 import { HudColors, HudText } from "./HudTheme";
@@ -26,6 +27,15 @@ const HOVER_TIME = 0.15;
 const NO_IN = 0.135;
 const NO_OUT = 0.315;
 const NO_STATIC = 0.3;
+
+/** Slot line (the mockup's 1 px border): .ky / .ct2 are placed from the padding box inside it. */
+const BORDER = 1;
+/** .ky: right .3em, bottom .15em of its own 8.12 px font → 3.44 / 2.22 from the slot's outer edge. */
+const KEY_RIGHT = BORDER + 0.3 * 8.12;
+const KEY_BOTTOM = BORDER + 0.15 * 8.12;
+/** .ct2: left .3em, top .1em of its own 8.4 px font → 3.52 / 1.84 from the outer edge. */
+const COUNT_LEFT = BORDER + 0.3 * 8.4;
+const COUNT_TOP = BORDER + 0.1 * 8.4;
 
 /** Z order inside a slot, back to front (spec §4.1). */
 const Z = { base: 1, cooldown: 2, name: 3, seconds: 4, key: 5, count: 6, hover: 7, no: 8 };
@@ -87,8 +97,8 @@ export class Slot {
 		this.key = hudText(HudText.Key, {
 			Name: "Key",
 			AnchorPoint: new Vector2(1, 1),
-			Position: new UDim2(1, -3, 1, -2),
-			Size: UDim2.fromOffset(size - 6, HudText.Key.size),
+			Position: new UDim2(1, -KEY_RIGHT, 1, -KEY_BOTTOM),
+			Size: UDim2.fromOffset(size - KEY_RIGHT * 2, HudText.Key.box),
 			TextXAlignment: Enum.TextXAlignment.Right,
 			TextColor3: HudColors.SlotText,
 			Text: keyText,
@@ -98,13 +108,28 @@ export class Slot {
 		if (withCount)
 			this.count = hudText(HudText.Count, {
 				Name: "Count",
-				Position: UDim2.fromOffset(4, 2),
-				Size: UDim2.fromOffset(size - 8, HudText.Count.size),
+				Position: UDim2.fromOffset(COUNT_LEFT, COUNT_TOP),
+				Size: UDim2.fromOffset(size - COUNT_LEFT * 2, HudText.Count.box),
 				TextXAlignment: Enum.TextXAlignment.Left,
 				TextColor3: HudColors.SlotText,
 				ZIndex: Z.count,
 				Parent: this.button,
 			});
+
+		// /sysui debug: text boxes = the mockup's CSS boxes, drawn `raise` higher (HudTheme).
+		if (slot === "Q" || slot === "T" || slot === "1") {
+			const k = HudText.Key;
+			MenuDebug.box(`slot ${slot} key (raised ${string.format("%.2f", k.raise)})`, this.key, this.button, [
+				KEY_RIGHT,
+				size - KEY_BOTTOM - k.box - k.raise,
+				size - KEY_RIGHT * 2,
+				k.box,
+			]);
+			MenuDebug.box(`slot ${slot} name`, this.name, this.button, [0, -HudText.SlotName.raise, size, size]);
+			const c = HudText.Count;
+			if (this.count)
+				MenuDebug.box(`slot ${slot} count`, this.count, this.button, [COUNT_LEFT, COUNT_TOP - c.raise, size - COUNT_LEFT * 2, c.box]);
+		}
 
 		this.button.MouseEnter.Connect(() => {
 			if (!this.locked && canHover()) tween(this.hover, Ease.quadOut(HOVER_TIME), { ImageTransparency: 0 });

@@ -8,17 +8,25 @@ import { hudText, setText, withTracking } from "./HudParts";
 import { HudColors, HudText, HudTextRole } from "./HudTheme";
 
 const S = Strings.HUD;
-/** Block box: left 22, bottom 15 above the screen edge, 200 × 60 (spec §2.4). */
-const LEFT = 22;
-const BOTTOM = 15;
+/** Mockup .hid at the HUD's 14 px em: left 1.6em, bottom 1.1em, badge 2.7em, gap 1em (spec §2.4). */
+const EM = 14;
+const LEFT = 1.6 * EM;
+const BOTTOM = 1.1 * EM;
 const W = 200;
-const H = 60;
-/** Badge (mockup .cls 2.7em = 37.8), centred on the 60.4 text column. */
-const BADGE = 38;
-const BADGE_Y = 11;
-const MARK = 13;
-/** Text column x = 37.8 + gap 1em (14). */
-const TEXT_X = 52;
+/** Text column = the block's height: .lv 21.7 (line-height 1) + .2em + .htt 19.53 + .15em + .xpt 15.19. */
+const LV_PX = 1.55 * EM;
+const TITLE_PX = 0.9 * EM;
+const EXP_PX = 0.7 * EM;
+const TITLE_Y = LV_PX + 0.2 * TITLE_PX;
+const EXP_Y = TITLE_Y + HudText.LevelTitle.box + 0.15 * EXP_PX;
+const H = EXP_Y + HudText.ExpPercent.box;
+/** Badge 37.8, centred on the text column (align-items:center). */
+const BADGE = 2.7 * EM;
+const BADGE_Y = (H - BADGE) / 2;
+/** .cls i: .95em. */
+const MARK = 0.95 * EM;
+/** Text column x = badge + gap 1em. */
+const TEXT_X = BADGE + EM;
 
 const stroke = (color: Color3, thickness: number, transparency: number) =>
 	make("UIStroke", { Color: color, Thickness: thickness, Transparency: transparency, LineJoinMode: Enum.LineJoinMode.Miter });
@@ -89,12 +97,12 @@ export class Identity {
 				TextTransparency: t,
 				Parent: this.frame,
 			});
-		this.level = text("Level", HudText.Level, 0, 22, HudColors.Text, 0);
-		this.title = text("Title", HudText.LevelTitle, 24, 20, HudColors.Text, 0.15);
-		this.exp = text("ExpPercent", HudText.ExpPercent, 45, 15, HudColors.ExpText, 0);
+		this.level = text("Level", HudText.Level, 0, HudText.Level.box, HudColors.Text, 0);
+		this.title = text("Title", HudText.LevelTitle, TITLE_Y, HudText.LevelTitle.box, HudColors.Text, 0.15);
+		this.exp = text("ExpPercent", HudText.ExpPercent, EXP_Y, HudText.ExpPercent.box, HudColors.ExpText, 0);
 
-		// Text widths are automatic: logged without a target (x 52, y 0 / 24 / 45, h 22 / 20 / 15).
-		MenuDebug.box("identity block (left 22, bottom 15)", this.frame, parent);
+		// Text widths are automatic: logged without a target (x 51.8, y 0 / 24.2 / 45.2, h 21.7 / 19.5 / 15.2, drawn raised).
+		MenuDebug.box("identity block (left 22.4, bottom 15.4, h 60.4)", this.frame, parent);
 		MenuDebug.box("class badge (unrotated box)", b, this.frame, [0, BADGE_Y, BADGE, BADGE]);
 		MenuDebug.box("level text", this.level, this.frame);
 		MenuDebug.box("title text", this.title, this.frame);
