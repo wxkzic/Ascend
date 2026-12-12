@@ -1,5 +1,6 @@
 // src/client/HUDTest.ts
-// Studio test data for the combat HUD (docs/ui/hud.md §5.2, §6), driven by /sysui hud | hp | effect.
+// Test data for the combat HUD (docs/ui/hud.md §5.2, §6), driven by /sysui hud | hp | effect in Studio and by
+// the showcase panel's HUD buttons in the live game (ShowcasePanel.ts).
 // Casting is faked locally here (MP spent, cooldowns, buffs); the real combat / item code will ask the
 // server instead and call the same HUD API.
 import { HUD, HudQuick, HudSkill, SlotKey, StatusEffect, StatusEffects } from "shared/UI/HUD";
@@ -41,13 +42,16 @@ const POTION_FX: Record<string, StatusEffect> = {
 	hpot: fx({ kind: "buff", level: 1, duration: 8, icon: "shield", text: E.regen }),
 	mpot: fx({ kind: "buff", level: 1, duration: 8, icon: "haste", text: E.manaFlow }),
 };
-const QUICK: (HudQuick | undefined)[] = [
+/** Quick slots 1-3 with their starting counts (a fresh list each call; slot 3 empty). */
+const quickStart = (): (HudQuick | undefined)[] => [
 	{ id: "hpot", label: Strings.HUD.hp, count: 3 },
 	{ id: "mpot", label: Strings.HUD.mp, count: 2 },
 	undefined,
 ];
+let QUICK = quickStart();
 
 let started = false;
+let visible = false;
 let hp = HP_MAX * 0.72;
 let mp = MP_MAX * 0.9;
 
@@ -79,6 +83,8 @@ function onSlot(slot: SlotKey) {
 function show() {
 	hp = HP_MAX * 0.72;
 	mp = MP_MAX * 0.9;
+	QUICK = quickStart();
+	visible = true;
 	HUD.setVisible(true);
 	HUD.setLevel(18, T.title);
 	HUD.setExp(38, 100);
@@ -110,5 +116,19 @@ export const HUDTest = {
 			if (!effect) return print("[HUD/test] /sysui effect poison|burn|slow|weak|haste|shield|spam");
 			StatusEffects.apply(effect);
 		}
+	},
+	/** Showcase panel: show the test HUD (reset to the test values) or hide it. Returns whether it is shown. */
+	toggle(): boolean {
+		if (visible) {
+			visible = false;
+			HUD.setVisible(false);
+		} else show();
+		return visible;
+	},
+	/** Showcase panel: HP to 20 % (red, pulsing) or back to full. Returns whether HP is now low. */
+	toggleLowHp(): boolean {
+		const low = hp / HP_MAX >= 0.3;
+		HUDTest.run("hp", low ? "20" : "100");
+		return low;
 	},
 };

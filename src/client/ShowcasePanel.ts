@@ -1,7 +1,8 @@
 // src/client/ShowcasePanel.ts
 // Showcase panel: plain Roblox-style buttons (bottom-right) that play each /sysui preset in the live game.
 // Hidden while a showcase plays so it stays out of recordings; back once the screen is clear.
-// Off unless SHOWCASE_ENABLED (the server checks the flag too).
+// Off unless SHOWCASE_ENABLED (the server checks the flag too). The HUD buttons below them run locally
+// (HUDTest): /sysui is Studio-only, so they are the way to see the HUD in the Roblox player.
 import { Players } from "@rbxts/services";
 import { SHOWCASE_COMMANDS, SHOWCASE_ENABLED, ShowcaseCommand } from "shared/Config";
 import { getSystemRemotes } from "shared/Remotes";
@@ -9,6 +10,7 @@ import { make } from "shared/UI/Builder";
 import { Strings } from "shared/UI/Strings";
 import { SystemWindow } from "shared/UI/SystemWindow";
 import { Menus } from "shared/UI/Menu/Menus";
+import { HUDTest } from "./HUDTest";
 import { Status } from "./StatusClient";
 
 /** Bring the panel back if no window has appeared this long after a click (request lost). */
@@ -49,6 +51,18 @@ function play(state: PanelState, remote: RemoteEvent, cmd: ShowcaseCommand) {
 			finish(state);
 		}
 	});
+}
+
+/** Local test-HUD buttons under the preset buttons: show / hide, low / full HP, the effect spam. */
+function addHudButtons(list: Frame, first: number) {
+	const S = Strings.Showcase;
+	const button = (name: string, text: string, order: number, onClick: (b: TextButton) => void) => {
+		const b = make("TextButton", { Name: name, Text: text, LayoutOrder: order, Size: UDim2.fromOffset(BUTTON_W, BUTTON_H), Parent: list });
+		b.Activated.Connect(() => onClick(b));
+	};
+	button("hud", S.hudHide, first, (b) => (b.Text = HUDTest.toggle() ? S.hudHide : S.hudShow));
+	button("hp", S.hpLow, first + 1, (b) => (b.Text = HUDTest.toggleLowHp() ? S.hpFull : S.hpLow));
+	button("effects", S.effects, first + 2, () => HUDTest.run("effect", "spam"));
 }
 
 export function startShowcasePanel(): void {
@@ -95,6 +109,10 @@ export function startShowcasePanel(): void {
 		});
 		button.Activated.Connect(() => play(state, remote, cmd));
 	});
+
+	addHudButtons(list, SHOWCASE_COMMANDS.size());
+	// The test HUD is on from the start in the live game; "Hide HUD" turns it off.
+	HUDTest.toggle();
 
 	gui.Parent = Players.LocalPlayer.WaitForChild("PlayerGui");
 	print("[SystemUI/showcase] panel ready");

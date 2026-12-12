@@ -151,6 +151,12 @@ export const Strings = {
 		chain: "Chain (3)",
 		all: "Play all",
 		status: "Status window",
+		/** Client-only HUD buttons (the test HUD, docs/ui/hud.md). */
+		hudShow: "Show HUD",
+		hudHide: "Hide HUD",
+		hpLow: "HUD: low HP",
+		hpFull: "HUD: full HP",
+		effects: "HUD: effects",
 	},
 
 	/** Test notifications fired by /sysui and the showcase panel. */
