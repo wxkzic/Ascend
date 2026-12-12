@@ -1,7 +1,7 @@
 // src/shared/UI/HUD/HudTheme.ts
 // Combat HUD colours and text styles (docs/ui/hud.md), next to Theme.ts so Theme stays under ~300 lines.
 // Glows (HudLevel / HudBar / HudCooldown / HudCard) and eases live in Theme with the others.
-import { Glows, LINE_PER_EM, montserrat, TextGlow } from "../Theme";
+import { Glows, LINE_PER_EM, montserrat, MONTSERRAT_RAISE, TextGlow } from "../Theme";
 
 /** Combat HUD (docs/ui/hud.md). */
 export const HudColors = {
@@ -42,15 +42,6 @@ export const HudColors = {
  */
 export const hudTextSize = (px: number) => math.round(px * LINE_PER_EM);
 
-/**
- * Montserrat sits low in Roblox: measured in-game (docs/ui/ref/hud-game.png against hud-mockup.png, HP bar,
- * slot names, keys, identity block), the ink lands ~0.14 em below where CSS puts it in the same line box.
- * That is Montserrat's Windows ascent (1.109 em) against the 0.968 em layout ascent. Every HUD label is
- * drawn this many em higher than its CSS box (hudText). Same font in the Status window: same offset, not
- * applied there yet.
- */
-export const MONTSERRAT_RAISE_EM = 0.141;
-
 /** A HUD text style from the mockup's CSS: size, weight, CSS line box, letter-spacing and glow. */
 export interface HudTextRole {
 	readonly font: Font;
@@ -60,7 +51,7 @@ export interface HudTextRole {
 	readonly lineHeight: number;
 	/** The CSS line box height in design px (px × CSS line-height): the label's box height. */
 	readonly box: number;
-	/** Design px to draw the label above its CSS box (MONTSERRAT_RAISE_EM of the drawn em). */
+	/** Design px to draw the label above its CSS box: Theme.MONTSERRAT_RAISE, the same for every window. */
 	readonly raise: number;
 	/** CSS letter-spacing in em. Below half a hair space (0.05 em) Roblox can't draw it; see hud.md §8. */
 	readonly tracking?: number;
@@ -74,17 +65,22 @@ interface RoleOpts {
 	/** Line pitch for wrapped text, in CSS px. */
 	readonly pitchPx?: number;
 	readonly tracking?: number;
+	/** Smallest TextSize (keys and counts: readable at 1366 × 768, see hud.md §8). */
+	readonly minSize?: number;
 }
+
+/** Keys and counts: TextSize 11 = 9.6 px glyphs at 1366 × 768, 9.0 px at 1280 × 720 (the mockup's 10 drew 8.75 / 8.2). */
+const KEY_MIN_SIZE = 11;
 
 /** A role from the mockup's CSS: font-weight (400 Regular · 500 Medium · 600 SemiBold · 700 Bold) and font-size px. */
 const hudRole = (weight: Enum.FontWeight, px: number, opts: RoleOpts = {}): HudTextRole => {
-	const size = hudTextSize(px);
+	const size = math.max(opts.minSize ?? 0, hudTextSize(px));
 	return {
 		font: montserrat(weight),
 		size,
 		lineHeight: opts.pitchPx !== undefined ? opts.pitchPx / size : 1,
 		box: px * (opts.cssLineHeight ?? 1.55),
-		raise: (MONTSERRAT_RAISE_EM * size) / LINE_PER_EM,
+		raise: MONTSERRAT_RAISE,
 		tracking: opts.tracking,
 		glow: opts.glow,
 	};
@@ -110,10 +106,10 @@ export const HudText = {
 	SlotName: hudRole(Enum.FontWeight.SemiBold, 10.92, { tracking: 0.05, cssLineHeight: 1.15 }),
 	/** .cdv: .85em, 700. */
 	Cooldown: hudRole(Enum.FontWeight.Bold, 11.9, { glow: Glows.HudCooldown }),
-	/** .ky: .58em, 700, opacity .65. */
-	Key: hudRole(Enum.FontWeight.Bold, 8.12),
-	/** .ct2: .6em, 700. */
-	Count: hudRole(Enum.FontWeight.Bold, 8.4),
+	/** .ky: .58em, 700, opacity .65. Min TextSize 11: 10 drew 8.75 px glyphs at 1366 × 768 (UIScale 1.067). */
+	Key: hudRole(Enum.FontWeight.Bold, 8.12, { minSize: KEY_MIN_SIZE }),
+	/** .ct2: .6em, 700. Same minimum as the key. */
+	Count: hudRole(Enum.FontWeight.Bold, 8.4, { minSize: KEY_MIN_SIZE }),
 	/** .chip .n: .62em, 700. */
 	Stacks: hudRole(Enum.FontWeight.Bold, 8.68),
 	/** .chip .s: .66em, 600, line-height 1.6. */

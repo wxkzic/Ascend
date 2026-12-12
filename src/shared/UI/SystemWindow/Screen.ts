@@ -5,6 +5,7 @@ import { Assets } from "../Assets";
 import { frame, make, sliceImage } from "../Builder";
 import { fill, Strings } from "../Strings";
 import { Colors, Ease, TextRoles, Time, tween } from "../Theme";
+import { raiseText } from "./Text";
 import { UILog } from "../Log";
 
 const DESIGN_W = 1280;
@@ -69,6 +70,7 @@ function build(): ScreenParts {
 		TextColor3: Colors.Readout,
 		Text: "",
 	});
+	raiseText(badgeText);
 	const badge = make(
 		"Frame",
 		{

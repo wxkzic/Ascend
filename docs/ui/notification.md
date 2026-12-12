@@ -89,6 +89,8 @@ Colours
 
 Text glow (Theme `Glows`): Title GlowCyan thickness 1, transparency 0.82. Body/buttons GlowCyan thickness 1, transparency 0.9. Coloured words (`red()` / `green()` in Strings.ts): `<stroke>` in the word's own colour, thickness 2, transparency 0.75, replacing the cyan glow (no blue outline on coloured text).
 
+Font offset: every label draws its text `Theme.MONTSERRAT_RAISE` (1.5) design px higher than its box (an even UIPadding, `raiseText`), because Montserrat sits that much low in Roblox (hud.md §8).
+
 Fonts (weight, size)
 | Role | Weight | Size | Notes |
 |---|---|---|---|

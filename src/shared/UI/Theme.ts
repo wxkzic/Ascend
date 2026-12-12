@@ -137,6 +137,15 @@ export const LINE_PER_EM = 1.219;
 /** Smallest TextSize a menu label may use: ~9.8 px glyphs at 720p, ~14.8 px at 1080p (UIScale 1.5). */
 export const MIN_TEXT_SIZE = 12;
 
+/**
+ * Montserrat draws low in Roblox: measured against the mockup (docs/ui/ref/hud-game.png, status-game.png),
+ * text in a centred box lands ~1.5-2 design px below where CSS puts it. The offset is about the same at every
+ * size (12 px labels and the Status window's 58 px level number sit equally low), so it is one fixed amount,
+ * not a fraction of the em. Every System window, menu and HUD label is drawn this many design px higher than
+ * its box (SystemWindow/Text.raiseText, HUD/HudParts.hudText).
+ */
+export const MONTSERRAT_RAISE = 1.5;
+
 /** TextSize for a mockup CSS font-size in px (never below MIN_TEXT_SIZE). */
 export const cssTextSize = (px: number) => math.max(MIN_TEXT_SIZE, math.round(px * LINE_PER_EM));
 
@@ -147,8 +156,8 @@ export const cssTextSize = (px: number) => math.max(MIN_TEXT_SIZE, math.round(px
  * the values marked "Bold (CSS 600)": the mockup's text-shadow thickens 600 so it reads as bold.
  *
  * Vertical centring: Montserrat's line box is ascent 0.968 + descent 0.251 em (Roblox's font files) and the
- * cap / digit / "×" ink is centred in it to within 0.0085 em, so text in a box with TextYAlignment Center
- * is visually centred with no per-font offset. Offsets seen in-game come from box art, not from the font.
+ * cap / digit / "×" ink is centred in it to within 0.0085 em, as in CSS. In-game the ink still lands a fixed
+ * ~1.5 design px low at every size; MONTSERRAT_RAISE corrects that for every label (see below).
  */
 const cssRole = (weight: Enum.FontWeight, px: number, opts: { pitchPx?: number; tracking?: number; glow?: TextGlow } = {}): TextRole => {
 	const size = cssTextSize(px);

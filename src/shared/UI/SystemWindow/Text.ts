@@ -4,7 +4,7 @@ import { GuiService, TextService, UserInputService } from "@rbxts/services";
 import { Assets, UIImage } from "../Assets";
 import { fixedImage, frame, make, sliceImage } from "../Builder";
 import { playSound } from "../Sounds";
-import { Colors, Ease, strokeTag, TextGlow, TextRole, TextRoles, Time, tween } from "../Theme";
+import { Colors, Ease, MONTSERRAT_RAISE, strokeTag, TextGlow, TextRole, TextRoles, Time, tween } from "../Theme";
 
 type LabelProps = Partial<WritableInstanceProperties<TextLabel>>;
 
@@ -17,6 +17,20 @@ export function stroke(label: TextLabel, s: TextGlow): UIStroke {
 		Thickness: s.thickness,
 		Transparency: s.transparency,
 		Parent: label,
+	});
+}
+
+/**
+ * Draw the text MONTSERRAT_RAISE px higher (Montserrat sits low in Roblox, see Theme) without moving or
+ * resizing the label: an even UIPadding, −r top and +r bottom, works in layouts and with AutomaticSize.
+ * A label keeps this one UIPadding; code that pads a label further adds to it (DetailCard).
+ */
+export function raiseText(l: TextLabel): UIPadding {
+	return make("UIPadding", {
+		Name: "FontRaise",
+		PaddingTop: new UDim(0, -MONTSERRAT_RAISE),
+		PaddingBottom: new UDim(0, MONTSERRAT_RAISE),
+		Parent: l,
 	});
 }
 
@@ -49,6 +63,7 @@ export function label(
 		...props,
 	});
 	if (!rich && glow) stroke(l, glow);
+	raiseText(l);
 	return l;
 }
 
@@ -178,6 +193,7 @@ export function titleBox(opts: TitleBoxOptions = {}): TitleBox {
 			Parent: box,
 		});
 		if (withStroke) stroke(l, role.glow);
+		raiseText(l);
 		return l;
 	};
 	const red = make1(Colors.FringeRed, 0.5, 1, false);

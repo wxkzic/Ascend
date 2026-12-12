@@ -5,7 +5,7 @@
 import { Assets, UIImage } from "../Assets";
 import { frame, make, uri } from "../Builder";
 import { boxBacking } from "../SystemWindow/Text";
-import { Colors, TextRoles } from "../Theme";
+import { Colors, MONTSERRAT_RAISE, TextRoles } from "../Theme";
 import { MenuDebug } from "./MenuDebug";
 import { glyphIcon, menuText, MenuText, sectionBox } from "./Parts";
 
@@ -62,7 +62,8 @@ export class DetailCard {
 			Parent: this.box,
 		});
 		// Pads the auto-sized text up to whole CSS line boxes (lines × 19.2), text centred (see relayout).
-		this.descPad = make("UIPadding", { Parent: this.description.label });
+		// The label's own FontRaise padding (raiseText): one UIPadding per label, raise kept on top of the half-lines.
+		this.descPad = this.description.label.FindFirstChildOfClass("UIPadding") ?? make("UIPadding", { Parent: this.description.label });
 		this.actions = frame({ Name: "Actions", Size: new UDim2(1, -30, 0, 0), Visible: false, Parent: this.box });
 
 		// Single-meta-line targets (the usual case); a wrapped meta row moves the name block up, logged as OFF.
@@ -154,9 +155,9 @@ export class DetailCard {
 		const block = lines * pitch;
 		const half = math.max(0, (block - auto) / 2);
 		// 0.75: above the sub-pixel rounding of AbsoluteSize, so the padding → resize → relayout loop settles.
-		if (math.abs(pad.PaddingTop.Offset - half) > 0.75) {
-			pad.PaddingTop = new UDim(0, half);
-			pad.PaddingBottom = new UDim(0, half);
+		if (math.abs(pad.PaddingTop.Offset + MONTSERRAT_RAISE - half) > 0.75) {
+			pad.PaddingTop = new UDim(0, half - MONTSERRAT_RAISE);
+			pad.PaddingBottom = new UDim(0, half + MONTSERRAT_RAISE);
 		}
 		return block;
 	}
